@@ -1,0 +1,37 @@
+# Living Workflows Baseline — OAW Projects Hub (`projects.oaworkbench.org`)
+
+`workflow_delta=v1.1`
+
+## Common Terms Glossary
+
+- **`OAW Projects` Brand Link**: Bold brand anchor on the far left of the `46px` top bar (`href="/"`) that returns the visitor directly to the Projects Home landing page.
+- **`All Projects ▾` Dropdown**: Rounded `32px` context switcher pill placed beside `OAW Projects`. Opens `#contextPopover` listing `All Projects` (with active checkmark), `Antigravity Nexus`, and `Quiet User Interface Skills`.
+- **9-Dot Pillar Switcher (`⊞`)**: Compact `32px` ecosystem app launcher button in the upper-right cluster opening `#pillarPopover` with one-word pillar titles: `Home`, `Learn`, `Projects` (`Active`), and `Research` (`Soon`, disabled).
+- **`@FrankXLT ▾` User Menu**: Upper-right profile and appearance trigger (`#btnUserMenu`, collapsing to a `32px` GitHub icon at `<= 640px` mobile width). Opens `#userMenuPopover` containing the **4-Color Theme Switcher** (`Pure White` default, `Warm Paper`, `Dark`, `Dark Paper`) and the `@FrankXLT` GitHub profile link.
+- **Command Slug Pill**: Monospace pill (`> agy-nexus-mcp _` and `> quiet-ui-skills _`) with a blue leading caret and a gentle breathing underscore cursor (`prefers-reduced-motion` static fallback).
+- **Spelled-Out Project Names & Action Links**: Body headings, quickstart toggles, and project directory cards spell out `Antigravity Nexus` and `Quiet User Interface Skills` in full, with uniform `Overview`, `Demo`, `Docs`, and `GitHub` links.
+
+---
+
+## Bound Workflows
+
+### WF-01 — Projects Hub Landing Page & Two-Project Quickstart Toggle
+- **Trigger**: Visitor loads `/` (`index.html`), optionally with `?tool=agy-nexus-mcp` or `?tool=quiet-ui-skills`, or clicks a hero Command Slug Pill or showcase toggle button.
+- **Expected UI Behavior**:
+  1. Centered `1080px` editorial hero displays the tracked blue mono kicker (`OPEN-SOURCE DEVELOPER TOOLS`), `Newsreader` serif headline (*"Tools Built for Calm Multi-Model Engineering"*), plain-language subtitle, and centered `> agy-nexus-mcp _` and `> quiet-ui-skills _` pills.
+  2. Directly below the hero pills, the soft-tinted 3-step showcase (`1 — Pick a Tool`, `2 — Try the Browser Demo` with plain browser demo description, `3 — Run in One Command`) renders the crisp quickstart panel (`src/hub.js`) toggling cleanly between `Antigravity Nexus` and `Quiet User Interface Skills` commands with `Copy` -> `Copied!` feedback and `Overview · Demo · Docs` links.
+  3. Below the showcase frame, **Explore Projects** renders side-by-side rounded project cards (`36x36` icon well top-left, breathing slug pill top-right, spelled-out project title, plain-language summary, and uniform `Overview`, `Demo`, `Docs`, and `GitHub` links).
+
+### WF-02 — Unified `46px` Top Bar, Left Context Pill, Pillar Switcher & User Theme Menu
+- **Trigger**: Visitor interacts with `#btnContextSwitcher`, `#btnPillarSwitcher`, or `#btnUserMenu` on desktop (`1440px`), foldable (`900px`), or mobile (`390px`), or loads `?theme=` / `?open=`.
+- **Expected UI Behavior**:
+  1. Left cluster displays `OAW Projects` + `[ All Projects ▾ ]` opening a single clean list (`All Projects`, `Antigravity Nexus`, `Quiet User Interface Skills`).
+  2. Right cluster displays only two `32px` controls: the **9-Dot Pillar Switcher (`⊞`)** (`Home`, `Learn`, `Projects` [`Active`], `Research` [`Soon`]) and **`@FrankXLT ▾`** (`#btnUserMenu`), which opens the 4-color theme grid (`Pure White`, `Warm Paper`, `Dark`, `Dark Paper`) synced to `localStorage` (`oaw_theme_v99`) and cross-tab `storage` events above the `@FrankXLT` GitHub profile link.
+  3. At `<= 640px` (`390px` phone width), the `@FrankXLT` label and chevron collapse so `#btnUserMenu` becomes a crisp `32px` icon button and the single-row `46px` top bar maintains `0px` horizontal overflow; native `popover="auto"` handles mutual exclusion and `Escape`, and `clampPopover` keeps open popovers strictly inside the viewport with `>= 8px` edge padding.
+
+### WF-03 — Static GitHub Pages Fallback (`404.html`) & Accessibility Contracts
+- **Trigger**: Visitor hits an unmapped subpath (rendered by `404.html`) or browses with reduced motion or JavaScript disabled.
+- **Expected UI Behavior**:
+  1. `404.html` renders the identical `46px` top bar (`OAW Projects`, `[ All Projects ▾ ]`, `⊞`, `@FrankXLT ▾`) and footer (`Home`, `Learn`, `GitHub @FrankXLT`) using root-relative `/styles/...`, `/src/...`, and `/assets/...` paths so nested missing paths recover without broken assets.
+  2. Recovery actions guide visitors back to `All Projects`, `Antigravity Nexus`, `Quiet User Interface Skills`, or `Home`.
+  3. Zero `<hr>` horizontal dividers, zero `!important` rules in stylesheets, `>= 11px` font floor, and no preview scaffolding or insider jargon anywhere in visible text.
