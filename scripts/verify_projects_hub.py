@@ -41,6 +41,9 @@ EXPECTED_SITEMAP_URLS = (
     "https://projects.oaworkbench.org/quiet-ui-skills/",
     "https://projects.oaworkbench.org/quiet-ui-skills/demo/",
     "https://projects.oaworkbench.org/quiet-ui-skills/docs/",
+    "https://projects.oaworkbench.org/mcp-adv-netutils/",
+    "https://projects.oaworkbench.org/mcp-adv-netutils/demo/",
+    "https://projects.oaworkbench.org/mcp-adv-netutils/docs/",
 )
 
 
@@ -156,6 +159,29 @@ def _assert_no_severe_console(driver: webdriver.Chrome, label: str, allow_404: b
     assert not bad, f"[{label}] SEVERE console errors: {bad}"
 
 
+def _assert_canonical_links(driver: webdriver.Chrome, label: str, is_404: bool = False) -> None:
+    res = driver.execute_script(
+        """
+        const is404 = arguments[0];
+        const q = (sel) => document.querySelector(sel);
+        const pHome = q('#pillarPopover a[href="https://oaworkbench.org/"]');
+        const pLearn = q('#pillarPopover a[href="https://learn.oaworkbench.org/"]');
+        return {
+          legacyCount: document.querySelectorAll('a[href*="www.oaworkbench.org"]').length,
+          pillarHomeOk: Boolean(pHome && pHome.textContent.includes('Home')),
+          pillarLearnOk: Boolean(pLearn && pLearn.textContent.includes('Learn')),
+          footerHomeOk: Boolean(q('footer .oaw-footer-links a[href="https://oaworkbench.org/"]')),
+          footerLearnOk: Boolean(q('footer .oaw-footer-links a[href="https://learn.oaworkbench.org/"]')),
+          notFoundHomeOk: !is404 || Boolean(q('.not-found-actions a[href="https://oaworkbench.org/"]')),
+        };
+        """,
+        is_404,
+    )
+    assert res["legacyCount"] == 0, f"[{label}] Legacy www.oaworkbench.org links found: {res['legacyCount']}"
+    for key in ("pillarHomeOk", "pillarLearnOk", "footerHomeOk", "footerLearnOk", "notFoundHomeOk"):
+        assert res[key], f"[{label}] Canonical link check failed ({key}): {res}"
+
+
 def _run_interactive_flows(driver: webdriver.Chrome, base_url: str, out_dir: Path) -> list[dict[str, Any]]:
     captures: list[dict[str, Any]] = []
 
@@ -173,6 +199,7 @@ def _run_interactive_flows(driver: webdriver.Chrome, base_url: str, out_dir: Pat
     assert driver.execute_script(
         "return !document.querySelector('.bar-preview-strip') && !document.querySelector('.oaw-swatch-group');"
     ), "Legacy preview strip or exposed swatch group still present"
+    _assert_canonical_links(driver, "home")
     snap("projects_home_white_1440x900.png", 1440, 900, full_page=True)
 
     # 2. Switch across all 4 color themes inside the @FrankXLT User Menu
@@ -287,11 +314,24 @@ def _run_interactive_flows(driver: webdriver.Chrome, base_url: str, out_dir: Pat
     time.sleep(0.25)
     _set_vp(driver, 1440, 900)
     _assert_layout_clean(driver, "404_desktop")
+    _assert_canonical_links(driver, "404_desktop", is_404=True)
     assert "404" in driver.find_element(By.CSS_SELECTOR, ".not-found-stage").text
     assert driver.execute_script(
         "return document.querySelector('#contextPopover a.oaw-pop-row.is-active')?.getAttribute('href') === '/' "
         "&& document.querySelector('#pillarPopover a.oaw-pop-row.is-active')?.getAttribute('href') === '/'"
     )
+    driver.find_element(By.ID, "btnPillarSwitcher").click()
+    time.sleep(0.2)
+    assert driver.execute_script(
+        "const p = document.getElementById('pillarPopover');"
+        "const vis = (s) => { const r = p?.querySelector(s)?.getBoundingClientRect();"
+        " return Boolean(r && r.width > 0 && r.height > 0); };"
+        "return Boolean(p?.matches(':popover-open')) && vis('a[href=\"https://oaworkbench.org/\"]') "
+        "&& vis('a[href=\"https://learn.oaworkbench.org/\"]');"
+    ), "404 pillarPopover Home/Learn links not open/visible"
+    driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+    time.sleep(0.15)
+    assert driver.execute_script("return !document.getElementById('pillarPopover')?.matches(':popover-open')")
     _assert_no_severe_console(driver, "404_page", allow_404=True)
 
     # 7b. Invalid ?theme= and ?open= prototype-key resilience (preserves saved 'paper' preference)
@@ -327,9 +367,11 @@ def _assert_indexing_endpoints(base_url: str) -> None:
         "Allow: /",
         "Sitemap: https://projects.oaworkbench.org/sitemap.xml",
         "Sitemap: https://oaworkbench.org/sitemap.xml",
+        "Sitemap: https://learn.oaworkbench.org/sitemap.xml",
     ):
         assert required in robots, f"Missing '{required}' in robots.txt"
     assert "Disallow: /" not in robots, "Unexpected Disallow: / in robots.txt"
+    assert "www.oaworkbench.org" not in robots, "Legacy www.oaworkbench.org in robots.txt"
 
     with urllib.request.urlopen(f"{base_url}/sitemap.xml", timeout=5) as resp:
         assert resp.status == 200, f"Expected 200 for sitemap.xml, got {resp.status}"
@@ -345,46 +387,64 @@ def _verify_indexing_and_responsive_layouts(
     driver: webdriver.Chrome, base_url: str, out_dir: Path
 ) -> list[dict[str, Any]]:
     captures: list[dict[str, Any]] = []
+    themes = (("white", "light"), ("paper", "light"), ("dark", "dark"), ("dark-paper", "dark"))
+    viewports = ((390, 844), (860, 900), (900, 1000), (1440, 900))
+    home_caps = {
+        ("white", 860, 900): ("projects_home_tablet_860x900.png", True),
+        ("dark", 390, 844): ("projects_home_dark_390x844.png", True),
+        ("dark", 860, 900): ("projects_home_dark_860x900.png", True),
+    }
+    not_found_caps = {("white", 1440, 900): ("404_fallback_1440x900.png", False)}
 
-    def check_vp(w: int, h: int, label: str, capture_name: str | None = None, full_page: bool = False) -> None:
+    def check_vp(w: int, h: int, label: str, is_404: bool, cap: tuple[str, bool] | None) -> None:
         _set_vp(driver, w, h)
         _assert_layout_clean(driver, label)
-        if capture_name:
-            path = out_dir / capture_name
-            size = _capture_png(driver, path, full_page=full_page)
+        _assert_canonical_links(driver, label, is_404=is_404)
+        if cap:
+            path = out_dir / cap[0]
+            size = _capture_png(driver, path, full_page=cap[1])
             captures.append({"file": str(path), "viewport": f"{w}x{h}", "size": list(size)})
 
-    driver.get(f"{base_url}/")
-    time.sleep(0.25)
-    canonical = driver.execute_script("return document.querySelector('link[rel=\"canonical\"]')?.href || '';")
-    assert canonical == "https://projects.oaworkbench.org/", f"Unexpected canonical: {canonical}"
-    assert driver.execute_script("return document.documentElement.dataset.theme") == "white"
+    for route, is_404, caps in (("/", False, home_caps), ("/missing/subpath/check", True, not_found_caps)):
+        driver.execute_script("localStorage.setItem('oaw_theme_v99', 'white');")
+        driver.get(f"{base_url}{route}")
+        time.sleep(0.25)
+        assert driver.execute_script("return document.documentElement.dataset.theme") == "white"
+        if not is_404:
+            canonical = driver.execute_script("return document.querySelector('link[rel=\"canonical\"]')?.href || '';")
+            assert canonical == "https://projects.oaworkbench.org/", f"Unexpected canonical: {canonical}"
+        else:
+            robots_meta = driver.execute_script("return document.querySelector('meta[name=\"robots\"]')?.content || '';")
+            assert "noindex" in robots_meta.lower(), f"Expected noindex on 404 page, got {robots_meta!r}"
+            assert driver.execute_script("return !document.querySelector('link[rel=\"canonical\"]');")
 
-    for w, h in ((390, 844), (860, 900), (900, 1000), (1440, 900)):
-        cap = "projects_home_tablet_860x900.png" if (w, h) == (860, 900) else None
-        check_vp(w, h, f"white_{w}x{h}", cap, full_page=(w == 860))
+        prefix = "404_" if is_404 else ""
+        for tid, scheme in themes:
+            driver.execute_script(
+                "const btn = document.querySelector(`.oaw-theme-opt[data-theme-opt=\"${arguments[0]}\"]`);"
+                "if (btn) btn.click();"
+                "else {"
+                "  localStorage.setItem('oaw_theme_v99', arguments[0]);"
+                "  document.documentElement.dataset.theme = arguments[0];"
+                "  const m = document.querySelector('meta[name=\"color-scheme\"]');"
+                "  if (m) m.content = arguments[1];"
+                "}",
+                tid,
+                scheme,
+            )
+            time.sleep(0.08)
+            assert driver.execute_script("return document.documentElement.dataset.theme") == tid
+            assert driver.execute_script("return document.querySelector('meta[name=\"color-scheme\"]')?.content || ''") == scheme
+            for w, h in viewports:
+                check_vp(w, h, f"{prefix}{tid}_{w}x{h}", is_404, caps.get((tid, w, h)))
 
     driver.execute_script(
-        "localStorage.setItem('oaw_theme_v99', 'dark');"
-        "document.documentElement.dataset.theme = 'dark';"
-        "document.querySelector('meta[name=\"color-scheme\"]').content = 'dark';"
+        "document.querySelector('.oaw-theme-opt[data-theme-opt=\"white\"]')?.click();"
+        "localStorage.setItem('oaw_theme_v99', 'white');"
+        "document.documentElement.dataset.theme = 'white';"
+        "const m = document.querySelector('meta[name=\"color-scheme\"]');"
+        "if (m) m.content = 'light';"
     )
-    time.sleep(0.12)
-    assert driver.execute_script("return document.documentElement.dataset.theme") == "dark"
-    assert driver.execute_script("return document.querySelector('meta[name=\"color-scheme\"]').content") == "dark"
-    for w, h in ((390, 844), (860, 900), (900, 1000), (1440, 900)):
-        cap = {390: "projects_home_dark_390x844.png", 860: "projects_home_dark_860x900.png"}.get(w)
-        check_vp(w, h, f"dark_{w}x{h}", cap, full_page=bool(cap))
-    driver.execute_script("localStorage.setItem('oaw_theme_v99', 'white');")
-
-    driver.get(f"{base_url}/missing/subpath/check")
-    time.sleep(0.25)
-    robots_meta = driver.execute_script("return document.querySelector('meta[name=\"robots\"]')?.content || '';")
-    assert "noindex" in robots_meta.lower(), f"Expected noindex on 404 page, got {robots_meta!r}"
-    assert driver.execute_script("return !document.querySelector('link[rel=\"canonical\"]');")
-    for w, h in ((390, 844), (860, 900), (1440, 900)):
-        check_vp(w, h, f"404_{w}x{h}")
-
     _assert_no_severe_console(driver, "indexing_and_viewports", allow_404=True)
     return captures
 
@@ -395,16 +455,7 @@ def main() -> int:
 
     # Run static Quiet UI strict-drift audit first (showcase chrome lists Quiet UI Skills project)
     subprocess.run(
-        [
-            py_exe,
-            "-B",
-            str(AUDIT_QUIET_SCRIPT),
-            str(ROOT),
-            "--context",
-            str(ROOT / ".quiet-ui.md"),
-            "--strict-drift",
-            "--allow-showcase-chrome",
-        ],
+        [py_exe, "-B", str(AUDIT_QUIET_SCRIPT), str(ROOT), "--context", str(ROOT / ".quiet-ui.md"), "--strict-drift", "--allow-showcase-chrome"],
         check=True, timeout=60,
     )
 
@@ -416,48 +467,17 @@ def main() -> int:
         base_url = f"http://127.0.0.1:{port}"
         try:
             _assert_indexing_endpoints(base_url)
-            # Run Quiet UI live CDP audit across 390px, 820px, 1440px
             subprocess.run(
-                [
-                    py_exe,
-                    "-B",
-                    str(AUDIT_QUIET_SCRIPT),
-                    f"{base_url}/",
-                    "--cdp",
-                    "--context",
-                    str(ROOT / ".quiet-ui.md"),
-                    "--allow-showcase-chrome",
-                ],
+                [py_exe, "-B", str(AUDIT_QUIET_SCRIPT), f"{base_url}/", "--cdp", "--context", str(ROOT / ".quiet-ui.md"), "--allow-showcase-chrome"],
                 check=True, timeout=60,
             )
-            # Run Visual Architecture System DOM geometry contract gate across responsive viewports
+            for target_url, extra in ((f"{base_url}/", []), (f"{base_url}/missing/subpath/check", ["--ignore-console-regex", "404"])):
+                subprocess.run(
+                    [py_exe, str(VISUAL_CONTRACT_SCRIPT), "--url", target_url, "--viewports", "390x844,860x900,900x1000,1440x900", "--capture-mode", "audit_only", *extra],
+                    check=True, timeout=60,
+                )
             subprocess.run(
-                [
-                    py_exe,
-                    str(VISUAL_CONTRACT_SCRIPT),
-                    "--url",
-                    f"{base_url}/",
-                    "--viewports",
-                    "390x844,860x900,900x1000,1440x900",
-                    "--capture-mode",
-                    "audit_only",
-                ],
-                check=True, timeout=60,
-            )
-            # Run Visual Architecture System DOM geometry contract gate + paired 1904x971 capture
-            subprocess.run(
-                [
-                    py_exe,
-                    str(VISUAL_CONTRACT_SCRIPT),
-                    "--url",
-                    f"{base_url}/",
-                    "--capture-mode",
-                    "paired_1904x971",
-                    "--out-dir",
-                    str(out_dir),
-                    "--prefix",
-                    "projects_hub",
-                ],
+                [py_exe, str(VISUAL_CONTRACT_SCRIPT), "--url", f"{base_url}/", "--capture-mode", "paired_1904x971", "--out-dir", str(out_dir), "--prefix", "projects_hub"],
                 check=True, timeout=60,
             )
             with tempfile.TemporaryDirectory(prefix="oaw_proj_prof_") as prof:

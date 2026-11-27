@@ -14,7 +14,7 @@ export const PILLARS = [
   {
     id: 'home',
     title: 'Home',
-    href: 'https://www.oaworkbench.org/',
+    href: 'https://oaworkbench.org/',
     icon: 'fa-solid fa-house',
     desc: 'Open Agentic Workbench overview',
     status: 'link',

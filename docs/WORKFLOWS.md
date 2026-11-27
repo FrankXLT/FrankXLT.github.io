@@ -26,20 +26,20 @@
 - **Trigger**: Visitor interacts with `#btnContextSwitcher`, `#btnPillarSwitcher`, or `#btnUserMenu` on desktop (`1440px`), foldable (`900px`), or mobile (`390px`), or loads `?theme=` / `?open=`.
 - **Expected UI Behavior**:
   1. Left cluster displays `OAW Projects` + `[ All Projects ▾ ]` opening a single clean list (`All Projects`, `Antigravity Nexus`, `Quiet User Interface Skills`, `Advanced Network Utilities`).
-  2. Right cluster displays only two `32px` controls: the **9-Dot Pillar Switcher (`⊞`)** (`Home`, `Learn`, `Projects` [`Active`], `Research` [`Soon`]) and **`@FrankXLT ▾`** (`#btnUserMenu`), which opens the 4-color theme grid (`Pure White`, `Warm Paper`, `Dark`, `Dark Paper`) synced to `localStorage` (`oaw_theme_v99`) and cross-tab `storage` events above the `@FrankXLT` GitHub profile link.
+  2. Right cluster displays only two `32px` controls: the **9-Dot Pillar Switcher (`⊞`)** (`#pillarPopover`, where `Home` opens canonical `https://oaworkbench.org/` directly with zero `www.` redirect hop, `Learn` opens `https://learn.oaworkbench.org/`, `Projects` is `Active`, and `Research` is `Soon`) and **`@FrankXLT ▾`** (`#btnUserMenu`), which opens the 4-color theme grid (`Pure White`, `Warm Paper`, `Dark`, `Dark Paper`) synced to `localStorage` (`oaw_theme_v99`) and cross-tab `storage` events above the `@FrankXLT` GitHub profile link.
   3. At `<= 640px` (`390px` phone width), the `@FrankXLT` label and chevron collapse so `#btnUserMenu` becomes a crisp `32px` icon button and the single-row `46px` top bar maintains `0px` horizontal overflow; native `popover="auto"` handles mutual exclusion and `Escape`, and `clampPopover` keeps open popovers strictly inside the viewport with `>= 8px` edge padding.
 
 ### WF-03 — Static GitHub Pages Fallback (`404.html`) & Accessibility Contracts
 - **Trigger**: Visitor hits an unmapped subpath (rendered by `404.html`) or browses with reduced motion or JavaScript disabled.
 - **Expected UI Behavior**:
-  1. `404.html` renders the identical `46px` top bar (`OAW Projects`, `[ All Projects ▾ ]`, `⊞`, `@FrankXLT ▾`) and footer (`Home`, `Learn`, `GitHub @FrankXLT`) using root-relative `/styles/...`, `/src/...`, and `/assets/...` paths so nested missing paths recover without broken assets.
-  2. Recovery actions guide visitors back to `All Projects`, `Antigravity Nexus`, `Quiet User Interface Skills`, `Advanced Network Utilities`, or `Home`.
+  1. `404.html` renders the identical `46px` top bar (`OAW Projects`, `[ All Projects ▾ ]`, `⊞`, `@FrankXLT ▾`) and footer (`Home` pointing directly to canonical `https://oaworkbench.org/` with zero `www.` redirect hop, `Learn` pointing to `https://learn.oaworkbench.org/`, and `GitHub @FrankXLT`) using root-relative `/styles/...`, `/src/...`, and `/assets/...` paths so nested missing paths recover without broken assets.
+  2. Recovery actions guide visitors back to `All Projects`, `Antigravity Nexus`, `Quiet User Interface Skills`, `Advanced Network Utilities`, or `Home` (opening canonical `https://oaworkbench.org/` directly with zero `www.` redirect hop).
   3. Zero `<hr>` horizontal dividers, zero `!important` rules in stylesheets, `>= 11px` font floor, and no preview scaffolding or insider jargon anywhere in visible text.
 
 ---
 
 ## Crawler & Indexing Hygiene
 
-- **`robots.txt`**: Declares `Allow: /` alongside `Sitemap:` directives for `https://projects.oaworkbench.org/sitemap.xml` and `https://oaworkbench.org/sitemap.xml`.
-- **`sitemap.xml`**: Lists the 7 live `200` routes: `/` plus the trailing-slash `Overview`, `Demo`, and `Docs` URLs for `Antigravity Nexus` and `Quiet User Interface Skills`.
-- **Canonical & Noindex Metadata**: Homepage `index.html` declares `<link rel="canonical" href="https://projects.oaworkbench.org/" />`, while `404.html` includes `<meta name="robots" content="noindex" />` without a canonical tag.
+- **`robots.txt`**: Declares `Allow: /` alongside all three `Sitemap:` directives for `https://projects.oaworkbench.org/sitemap.xml`, `https://oaworkbench.org/sitemap.xml`, and `https://learn.oaworkbench.org/sitemap.xml`.
+- **`sitemap.xml`**: Lists the 10 live `200` routes: `/` plus the trailing-slash `Overview`, `Demo`, and `Docs` URLs for `Antigravity Nexus` (`agy-nexus-mcp`), `Quiet User Interface Skills` (`quiet-ui-skills`), and `Advanced Network Utilities` (`mcp-adv-netutils`).
+- **Canonical & Noindex Metadata**: Homepage `index.html` declares `<link rel="canonical" href="https://projects.oaworkbench.org/" />`, `404.html` declares `<meta name="robots" content="noindex" />` without a canonical tag, and all `Home` links point directly to `https://oaworkbench.org/`.

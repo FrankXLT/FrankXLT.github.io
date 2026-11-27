@@ -79,6 +79,10 @@ class HubContractTests(unittest.TestCase):
             "Demo",
             "Docs",
             "GitHub",
+            "https://learn.oaworkbench.org/sitemap.xml",
+            "https://oaworkbench.org/",
+            "mcp-adv-netutils",
+            "10",
         ):
             self.assertIn(needle, wf, f"Missing '{needle}' in docs/WORKFLOWS.md")
 
@@ -93,6 +97,15 @@ class HubContractTests(unittest.TestCase):
             decoded_lower = decoded.lower()
 
             self.assertNotRegex(raw, r"<hr\b", f"<hr> found in {page}")
+            self.assertNotIn("www.oaworkbench.org", decoded_lower, f"Legacy www.oaworkbench.org found in {page}")
+            expected_oaw_home = 2 if page == "index.html" else 3
+            self.assertGreaterEqual(
+                raw.count('href="https://oaworkbench.org/"'),
+                expected_oaw_home,
+                f"Expected >= {expected_oaw_home} canonical oaworkbench.org links in {page}",
+            )
+            self.assertIn('href="https://learn.oaworkbench.org/"', raw, f"Missing learn.oaworkbench.org link in {page}")
+
             visible_and_labels = re.sub(r"<[^>]+>", " ", decoded)
             label_attrs = " ".join(re.findall(r'(?:aria-label|title)="([^"]*)"', decoded))
             page_text = f"{visible_and_labels} {label_attrs}".lower()
@@ -166,6 +179,7 @@ class HubContractTests(unittest.TestCase):
             js = _read(js_rel)
             self.assertNotIn("innerHTML", js, f"innerHTML forbidden in {js_rel}")
             js_lower = js.lower()
+            self.assertNotIn("www.oaworkbench.org", js_lower, f"Legacy www.oaworkbench.org found in {js_rel}")
             for banned in self.FORBIDDEN_STRINGS:
                 if banned == "masthead" and js_rel in ("src/app.js", "src/masthead.js"):
                     continue  # internal initMasthead symbol in masthead.js/app.js
@@ -180,6 +194,8 @@ class HubContractTests(unittest.TestCase):
         self.assertIn("title: 'Learn'", catalog_js)
         self.assertIn("title: 'Projects'", catalog_js)
         self.assertIn("title: 'Research'", catalog_js)
+        self.assertIn("href: 'https://oaworkbench.org/'", catalog_js)
+        self.assertIn("href: 'https://learn.oaworkbench.org/'", catalog_js)
         self.assertRegex(catalog_js, r"soon:\s*true")
 
     def test_robots_sitemap_and_indexing_hygiene(self) -> None:
@@ -189,13 +205,14 @@ class HubContractTests(unittest.TestCase):
         self.assertNotIn("Disallow: /", robots)
         self.assertIn("Sitemap: https://projects.oaworkbench.org/sitemap.xml", robots)
         self.assertIn("Sitemap: https://oaworkbench.org/sitemap.xml", robots)
+        self.assertIn("Sitemap: https://learn.oaworkbench.org/sitemap.xml", robots)
+        self.assertNotIn("www.oaworkbench.org", robots)
 
         sitemap_raw = _read("sitemap.xml")
-        self.assertNotIn("mcp-adv-netutils", sitemap_raw)
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
         root = ET.fromstring(sitemap_raw)
         self.assertEqual(root.tag, f"{ns}urlset")
-        self.assertEqual(len(list(root)), 7)
+        self.assertEqual(len(list(root)), 10)
 
         expected_locs = [
             "https://projects.oaworkbench.org/",
@@ -205,6 +222,9 @@ class HubContractTests(unittest.TestCase):
             "https://projects.oaworkbench.org/quiet-ui-skills/",
             "https://projects.oaworkbench.org/quiet-ui-skills/demo/",
             "https://projects.oaworkbench.org/quiet-ui-skills/docs/",
+            "https://projects.oaworkbench.org/mcp-adv-netutils/",
+            "https://projects.oaworkbench.org/mcp-adv-netutils/demo/",
+            "https://projects.oaworkbench.org/mcp-adv-netutils/docs/",
         ]
         locs: list[str] = []
         for url_el in root.findall(f"{ns}url"):
@@ -217,8 +237,8 @@ class HubContractTests(unittest.TestCase):
             self.assertRegex(lastmod_text, r"^\d{4}-\d{2}-\d{2}$")
             locs.append(loc_text)
 
-        self.assertEqual(len(locs), 7)
-        self.assertEqual(len(set(locs)), 7)
+        self.assertEqual(len(locs), 10)
+        self.assertEqual(len(set(locs)), 10)
         self.assertEqual(locs, expected_locs)
 
         index_html = _read("index.html")
