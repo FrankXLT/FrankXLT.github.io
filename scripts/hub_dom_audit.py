@@ -62,19 +62,25 @@ def assert_canonical_links(driver: webdriver.Chrome, label: str, is_404: bool = 
         const q = (sel) => document.querySelector(sel);
         const pHome = q('#pillarPopover a[href="https://oaworkbench.org/"]');
         const pLearn = q('#pillarPopover a[href="https://learn.oaworkbench.org/"]');
+        const pResearch = q('#pillarPopover a[href="https://research.oaworkbench.org/"]');
         return {
           legacyCount: document.querySelectorAll('a[href*="www.oaworkbench.org"]').length,
           pillarHomeOk: Boolean(pHome && pHome.textContent.includes('Home')),
           pillarLearnOk: Boolean(pLearn && pLearn.textContent.includes('Learn')),
+          pillarResearchOk: Boolean(pResearch && pResearch.textContent.includes('Research')),
           footerHomeOk: Boolean(q('footer .oaw-footer-links a[href="https://oaworkbench.org/"]')),
           footerLearnOk: Boolean(q('footer .oaw-footer-links a[href="https://learn.oaworkbench.org/"]')),
+          footerResearchOk: Boolean(q('footer .oaw-footer-links a[href="https://research.oaworkbench.org/"]')),
           notFoundHomeOk: !is404 || Boolean(q('.not-found-actions a[href="https://oaworkbench.org/"]')),
         };
         """,
         is_404,
     )
     assert res["legacyCount"] == 0, f"[{label}] Legacy www.oaworkbench.org links found: {res['legacyCount']}"
-    for key in ("pillarHomeOk", "pillarLearnOk", "footerHomeOk", "footerLearnOk", "notFoundHomeOk"):
+    for key in (
+        "pillarHomeOk", "pillarLearnOk", "pillarResearchOk",
+        "footerHomeOk", "footerLearnOk", "footerResearchOk", "notFoundHomeOk",
+    ):
         assert res[key], f"[{label}] Canonical link check failed ({key}): {res}"
 
 
@@ -181,8 +187,15 @@ def assert_explore_grid_and_buttons(driver: webdriver.Chrome, label: str, vw: in
         _assert_card_buttons(c, vw, label, idx)
 
 
+def _assert_preview_badge(badge: dict[str, Any] | None, pop_right: float, expected_text: str, label: str, name: str) -> None:
+    assert badge and badge["visible"] and badge["text"] == expected_text, f"[{label}] Invalid {name} badge: {badge}"
+    assert badge["height"] <= 26, f"[{label}] {name} badge wrapped (>26px): {badge['height']}"
+    assert badge["scrollWidth"] <= badge["clientWidth"] + 1, f"[{label}] {name} badge overflow: {badge}"
+    assert badge["right"] <= pop_right - 8, f"[{label}] {name} badge outside popover right bound: {badge} vs {pop_right}"
+
+
 def assert_pillar_open_preview_badge(driver: webdriver.Chrome, label: str) -> None:
-    """Open or verify open #pillarPopover and validate Learn 'Open Preview', Projects 'Active', Research 'Soon' badges."""
+    """Open or verify #pillarPopover: Learn 'Open Preview', Projects 'Active', live Research 'Preview', 4 SVG wells."""
     if not driver.execute_script("return Boolean(document.getElementById('pillarPopover')?.matches(':popover-open'));"):
         driver.find_element(By.ID, "btnPillarSwitcher").click()
         time.sleep(0.2)
@@ -200,24 +213,90 @@ def assert_pillar_open_preview_badge(driver: webdriver.Chrome, label: str) -> No
             scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
           };
         };
+        const rows = [...pop.querySelectorAll('a.oaw-pop-row')];
+        const svgWells = rows.filter((row) => {
+          const svg = row.querySelector('.oaw-pop-icon-well svg');
+          if (!svg) return false;
+          const r = svg.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        }).length;
         const learnRow = pop.querySelector('a[href="https://learn.oaworkbench.org/"]');
-        const projRow = [...pop.querySelectorAll('a.oaw-pop-row')].find((a) => (a.textContent || '').includes('Projects'));
-        const resRow = [...pop.querySelectorAll('.oaw-pop-row.is-soon')].find((a) => (a.textContent || '').includes('Research'));
+        const projRow = rows.find((a) => (a.textContent || '').includes('Projects'));
+        const resRow = pop.querySelector('a[href="https://research.oaworkbench.org/"]');
         return {
           open: true,
           popRight: pop.getBoundingClientRect().right,
+          soonCount: pop.querySelectorAll('.oaw-pop-row.is-soon').length,
+          disabledCount: pop.querySelectorAll('[aria-disabled="true"]').length,
+          rowCount: rows.length,
+          svgWells,
+          resText: (resRow?.textContent || '').trim(),
           learnBadge: badgeInfo(learnRow?.querySelector('.oaw-pop-badge.oaw-pop-badge--preview')),
           projectsBadge: badgeInfo(projRow?.querySelector('.oaw-pop-badge')),
-          researchBadge: badgeInfo(resRow?.querySelector('.oaw-pop-badge')),
+          researchBadge: badgeInfo(resRow?.querySelector('.oaw-pop-badge.oaw-pop-badge--preview')),
         };
         """
     )
     assert res["open"], f"[{label}] #pillarPopover is not open"
-    lb = res["learnBadge"]
-    assert lb and lb["visible"] and lb["text"] == "Open Preview", f"[{label}] Invalid Learn badge: {lb}"
-    assert lb["height"] <= 26, f"[{label}] Learn badge wrapped (>26px): {lb['height']}"
-    assert lb["scrollWidth"] <= lb["clientWidth"] + 1, f"[{label}] Learn badge overflow: {lb}"
-    assert lb["right"] <= res["popRight"] - 8, f"[{label}] Learn badge outside popover right bound: {lb} vs {res['popRight']}"
-    pb, rb = res["projectsBadge"], res["researchBadge"]
+    assert res["soonCount"] == 0, f"[{label}] Unexpected .is-soon rows in #pillarPopover: {res['soonCount']}"
+    assert res["disabledCount"] == 0, f"[{label}] Unexpected [aria-disabled='true'] in #pillarPopover: {res['disabledCount']}"
+    assert res["rowCount"] == 4 and res["svgWells"] == 4, (
+        f"[{label}] Expected 4 pillar rows with inline SVG icon wells, got rows={res['rowCount']} svg={res['svgWells']}"
+    )
+    assert "Research" in res["resText"], f"[{label}] Live Research link missing Research title: {res['resText']!r}"
+    _assert_preview_badge(res["learnBadge"], res["popRight"], "Open Preview", label, "Learn")
+    _assert_preview_badge(res["researchBadge"], res["popRight"], "Preview", label, "Research")
+    pb = res["projectsBadge"]
     assert pb and pb["visible"] and pb["text"] == "Active", f"[{label}] Invalid Projects badge: {pb}"
-    assert rb and rb["visible"] and rb["text"] == "Soon", f"[{label}] Invalid Research badge: {rb}"
+
+
+def assert_search_trigger_responsive(driver: webdriver.Chrome, label: str, vw: int) -> None:
+    """Verify #btnGlobalSearch geometry, placement before #btnPillarSwitcher, and >=960px / <960px collapse."""
+    res = driver.execute_script(
+        r"""
+        const search = document.getElementById('btnGlobalSearch');
+        const pillar = document.getElementById('btnPillarSwitcher');
+        if (!search || !pillar) return { present: false };
+        const vis = (el) => {
+          if (!el) return false;
+          const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+          return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+        };
+        const box = (el) => {
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return {
+            left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+            width: r.width, height: r.height, text: (el.textContent || '').trim(),
+          };
+        };
+        return {
+          present: true,
+          searchVisible: vis(search),
+          pillarVisible: vis(pillar),
+          precedesDom: Boolean(search.nextElementSibling?.contains(pillar) || search.nextElementSibling === pillar),
+          search: box(search),
+          pillar: box(pillar),
+          label: box(search.querySelector('.oaw-search-trigger-label')),
+          kbd: box(search.querySelector('.oaw-search-kbd')),
+        };
+        """
+    )
+    assert res["present"] and res["searchVisible"] and res["pillarVisible"], f"[{label}] Missing or hidden search/pillar trigger: {res}"
+    assert res["precedesDom"], f"[{label}] #btnGlobalSearch must immediately precede #btnPillarSwitcher launcher"
+    s, p, lbl, kbd = res["search"], res["pillar"], res["label"], res["kbd"]
+    assert round(s["height"]) == 32, f"[{label}] #btnGlobalSearch height expected 32px, got {s['height']}"
+    assert s["right"] < p["left"], f"[{label}] #btnGlobalSearch overlaps or follows #btnPillarSwitcher: {s} vs {p}"
+    assert abs(s["top"] - p["top"]) <= 1.5 and abs(s["bottom"] - p["bottom"]) <= 1.5, (
+        f"[{label}] #btnGlobalSearch vertically misaligned with #btnPillarSwitcher: {s} vs {p}"
+    )
+    assert lbl and kbd, f"[{label}] Missing .oaw-search-trigger-label or .oaw-search-kbd"
+    if vw >= 960:
+        assert lbl["width"] > 0 and lbl["height"] > 0 and lbl["text"] == "Search", f"[{label}] Search label hidden/invalid at {vw}px: {lbl}"
+        assert kbd["width"] > 0 and kbd["height"] > 0 and kbd["text"] == "Ctrl+K", f"[{label}] Search kbd hidden/invalid at {vw}px: {kbd}"
+    else:
+        assert s["width"] <= 34, f"[{label}] #btnGlobalSearch expected <= 34px at {vw}px, got {s['width']}"
+        assert round(lbl["width"]) == 0 and round(kbd["width"]) == 0, (
+            f"[{label}] Expected search label/kbd collapsed at {vw}px, got lbl={lbl} kbd={kbd}"
+        )
+

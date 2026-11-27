@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/masthead.css" />
+  <link rel="stylesheet" href="./styles/search.css" />
   <link rel="stylesheet" href="./styles/projects-hub.css" />
 </head>
 <body>
@@ -90,6 +91,14 @@
     </div>
 
     <div class="oaw-topbar-right">
+      <button type="button" id="btnGlobalSearch" class="oaw-search-trigger" aria-haspopup="dialog" aria-controls="oawSearchDialog" aria-expanded="false" aria-keyshortcuts="Control+K Meta+K /" aria-label="Search Projects and Open Agentic Workbench (Ctrl+K)" title="Search Projects &amp; OAW (Ctrl+K)">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.5" />
+          <path d="M10.5 10.5L13.75 13.75" stroke-linecap="round" />
+        </svg>
+        <span class="oaw-search-trigger-label">Search</span>
+        <kbd class="oaw-search-kbd" aria-hidden="true">Ctrl+K</kbd>
+      </button>
       <div class="oaw-pillar-launcher">
         <button type="button" id="btnPillarSwitcher" class="oaw-pillar-btn" popovertarget="pillarPopover" aria-controls="pillarPopover" aria-expanded="false" aria-label="Open Agentic Workbench Ecosystem Switcher" title="Open Agentic Workbench">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
@@ -109,7 +118,7 @@
           <ul class="oaw-pop-list" role="list">
             <li>
               <a class="oaw-pop-row" href="https://oaworkbench.org/">
-                <span class="oaw-pop-icon-well" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
+                <span class="oaw-pop-icon-well" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5L8 2.5l5.5 5v5.5a1 1 0 0 1-1 1h-3V10H6.5v4h-3a1 1 0 0 1-1-1z" /></svg></span>
                 <span class="oaw-pop-row-body">
                   <span class="oaw-pop-row-title">Home</span>
                   <span class="oaw-pop-row-sub">Open Agentic Workbench overview</span>
@@ -118,7 +127,7 @@
             </li>
             <li>
               <a class="oaw-pop-row" href="https://learn.oaworkbench.org/">
-                <span class="oaw-pop-icon-well" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+                <span class="oaw-pop-icon-well" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h4A1.5 1.5 0 0 1 8 5v8a1.5 1.5 0 0 0-1.5-1.5h-4zm11 0h-4A1.5 1.5 0 0 0 8 5v8a1.5 1.5 0 0 1 1.5-1.5h4z" /></svg></span>
                 <span class="oaw-pop-row-body">
                   <span class="oaw-pop-row-title">Learn</span>
                   <span class="oaw-pop-row-sub">Interactive engineering worlds, chemistry &amp; equations</span>
@@ -128,7 +137,7 @@
             </li>
             <li>
               <a class="oaw-pop-row is-active" href="/" aria-current="page">
-                <span class="oaw-pop-icon-well" aria-hidden="true"><i class="fa-solid fa-cubes"></i></span>
+                <span class="oaw-pop-icon-well" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2l5 2.8v6.4L8 14l-5-2.8V4.8zM3 4.8L8 7.6l5-2.8M8 7.6V14" /></svg></span>
                 <span class="oaw-pop-row-body">
                   <span class="oaw-pop-row-title">Projects</span>
                   <span class="oaw-pop-row-sub">Open-source developer tools &amp; browser demos</span>
@@ -137,14 +146,14 @@
               </a>
             </li>
             <li>
-              <div class="oaw-pop-row is-soon" aria-disabled="true">
-                <span class="oaw-pop-icon-well" aria-hidden="true"><i class="fa-solid fa-landmark"></i></span>
+              <a class="oaw-pop-row" href="https://research.oaworkbench.org/">
+                <span class="oaw-pop-icon-well" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.25 5.75L8 2.5l5.75 3.25H2.25ZM4.5 5.75v6.75M8 5.75v6.75M11.5 5.75v6.75M2.25 12.5h11.5" /></svg></span>
                 <span class="oaw-pop-row-body">
                   <span class="oaw-pop-row-title">Research</span>
-                  <span class="oaw-pop-row-sub">Long-form historical &amp; provenance studies</span>
+                  <span class="oaw-pop-row-sub">Primary-source manuscript and historical studies</span>
                 </span>
-                <span class="oaw-pop-badge">Soon</span>
-              </div>
+                <span class="oaw-pop-badge oaw-pop-badge--preview">Preview</span>
+              </a>
             </li>
           </ul>
         </div>
@@ -324,10 +333,51 @@
       <nav class="oaw-footer-links" aria-label="Footer Navigation">
         <a href="https://oaworkbench.org/">Home</a>
         <a href="https://learn.oaworkbench.org/">Learn</a>
+        <a href="https://research.oaworkbench.org/">Research</a>
         <a href="https://github.com/FrankXLT" target="_blank" rel="noopener noreferrer">GitHub @FrankXLT</a>
       </nav>
     </div>
   </footer>
+
+  <dialog id="oawSearchDialog" class="oaw-search-dialog" closedby="any" aria-labelledby="oawSearchTitle">
+    <div class="oaw-search-panel">
+      <div class="oaw-search-head">
+        <h2 id="oawSearchTitle" class="sr-only">Search Projects and Open Agentic Workbench</h2>
+        <search class="oaw-search-bar" aria-label="Search Projects and Open Agentic Workbench">
+          <svg class="oaw-search-bar-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" />
+            <path d="M10.5 10.5L13.75 13.75" stroke-linecap="round" />
+          </svg>
+          <label for="oawSearchInput" class="sr-only">Search tools, demos, docs, guides, and studies</label>
+          <input id="oawSearchInput" class="oaw-search-input" type="search" placeholder="Search Projects..." autocomplete="off" spellcheck="false" autofocus />
+          <button type="button" id="oawSearchClearBtn" class="oaw-search-clear" aria-label="Clear search query" hidden>Clear</button>
+          <button type="button" id="oawSearchCloseBtn" class="oaw-search-close" aria-label="Close search">Esc</button>
+        </search>
+        <div class="oaw-search-toolbar">
+          <div class="oaw-search-scopes" role="group" aria-label="Search scope">
+            <button type="button" class="oaw-scope-btn is-active" data-search-scope="projects" aria-pressed="true">Projects</button>
+            <button type="button" class="oaw-scope-btn" data-search-scope="all" aria-pressed="false">All OAW</button>
+          </div>
+          <span id="oawSearchStatus" class="oaw-search-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+      <div id="oawSearchBody" class="oaw-search-body">
+        <ul id="oawSearchResults" class="oaw-search-results" aria-label="Search results"></ul>
+        <div id="oawSearchEmpty" class="oaw-search-empty" hidden>
+          <p id="oawSearchEmptyMsg" class="oaw-search-empty-text">No matching entries found.</p>
+          <div class="oaw-search-empty-actions">
+            <button type="button" id="oawSearchExpandBtn" class="oaw-search-expand" hidden>Search All OAW</button>
+            <button type="button" id="oawSearchResetBtn" class="oaw-search-reset">Reset search</button>
+          </div>
+        </div>
+      </div>
+      <div class="oaw-search-footer">
+        <span class="oaw-search-hint"><kbd>&uarr;</kbd><kbd>&darr;</kbd> navigate</span>
+        <span class="oaw-search-hint"><kbd>Enter</kbd> open</span>
+        <span class="oaw-search-hint"><kbd>Esc</kbd> close</span>
+      </div>
+    </div>
+  </dialog>
 
   <script type="module" src="./src/app.js"></script>
 </body>

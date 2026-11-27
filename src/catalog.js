@@ -15,7 +15,7 @@ export const PILLARS = [
     id: 'home',
     title: 'Home',
     href: 'https://oaworkbench.org/',
-    icon: 'fa-solid fa-house',
+    svgPaths: ['M2.5 7.5L8 2.5l5.5 5v5.5a1 1 0 0 1-1 1h-3V10H6.5v4h-3a1 1 0 0 1-1-1z'],
     desc: 'Open Agentic Workbench overview',
     status: 'link',
   },
@@ -23,7 +23,9 @@ export const PILLARS = [
     id: 'learn',
     title: 'Learn',
     href: 'https://learn.oaworkbench.org/',
-    icon: 'fa-solid fa-book-open',
+    svgPaths: [
+      'M2.5 3.5h4A1.5 1.5 0 0 1 8 5v8a1.5 1.5 0 0 0-1.5-1.5h-4zm11 0h-4A1.5 1.5 0 0 0 8 5v8a1.5 1.5 0 0 1 1.5-1.5h4z',
+    ],
     desc: 'Interactive engineering worlds, chemistry & equations',
     status: 'preview',
     badge: 'Open Preview',
@@ -32,7 +34,7 @@ export const PILLARS = [
     id: 'projects',
     title: 'Projects',
     href: '/',
-    icon: 'fa-solid fa-cubes',
+    svgPaths: ['M8 2l5 2.8v6.4L8 14l-5-2.8V4.8zM3 4.8L8 7.6l5-2.8M8 7.6V14'],
     desc: 'Open-source developer tools & browser demos',
     status: 'active',
     badge: 'Active',
@@ -40,12 +42,13 @@ export const PILLARS = [
   {
     id: 'research',
     title: 'Research',
-    href: null,
-    icon: 'fa-solid fa-landmark',
-    desc: 'Long-form historical & provenance studies',
-    status: 'soon',
-    soon: true,
-    badge: 'Soon',
+    href: 'https://research.oaworkbench.org/',
+    svgPaths: [
+      'M2.25 5.75L8 2.5l5.75 3.25H2.25ZM4.5 5.75v6.75M8 5.75v6.75M11.5 5.75v6.75M2.25 12.5h11.5',
+    ],
+    desc: 'Primary-source manuscript and historical studies',
+    status: 'preview',
+    badge: 'Preview',
   },
 ];
 

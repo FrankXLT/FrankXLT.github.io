@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -24,15 +26,18 @@ class HubContractTests(unittest.TestCase):
         ".nojekyll",
         "robots.txt",
         "sitemap.xml",
+        "search-index.json",
         "README.md",
         "docs/WORKFLOWS.md",
         "assets/icon.svg",
         "styles/tokens.css",
         "styles/masthead.css",
+        "styles/search.css",
         "styles/projects-hub.css",
         "src/app.js",
         "src/catalog.js",
         "src/masthead.js",
+        "src/search.js",
         "src/hub.js",
     )
 
@@ -55,9 +60,10 @@ class HubContractTests(unittest.TestCase):
 
         self.assertEqual(_read("CNAME").strip(), "projects.oaworkbench.org")
 
-    def test_workflows_baseline_v1_1(self) -> None:
+    def test_workflows_baseline(self) -> None:
         wf = _read("docs/WORKFLOWS.md")
         for needle in (
+            "workflow_delta=v1.2",
             "WF-01",
             "WF-02",
             "WF-03",
@@ -81,12 +87,20 @@ class HubContractTests(unittest.TestCase):
             "GitHub",
             "https://learn.oaworkbench.org/sitemap.xml",
             "https://oaworkbench.org/",
+            "https://research.oaworkbench.org/",
             "mcp-adv-netutils",
             "10",
             "760px",
+            "960px",
             "subgrid",
             "2x2",
             "Open Preview",
+            "Preview",
+            "Search",
+            "Ctrl+K",
+            "All OAW",
+            "search-index.json",
+            "Primary-source manuscript and historical studies",
         ):
             self.assertIn(needle, wf, f"Missing '{needle}' in docs/WORKFLOWS.md")
 
@@ -102,6 +116,8 @@ class HubContractTests(unittest.TestCase):
 
             self.assertNotRegex(raw, r"<hr\b", f"<hr> found in {page}")
             self.assertNotIn("www.oaworkbench.org", decoded_lower, f"Legacy www.oaworkbench.org found in {page}")
+            self.assertNotIn("is-soon", raw, f"Legacy is-soon found in {page}")
+            self.assertNotIn('aria-disabled="true"', raw, f"Disabled aria-disabled='true' found in {page}")
             expected_oaw_home = 2 if page == "index.html" else 3
             self.assertGreaterEqual(
                 raw.count('href="https://oaworkbench.org/"'),
@@ -134,13 +150,46 @@ class HubContractTests(unittest.TestCase):
                 "Dark",
                 "Dark Paper",
                 'id="btnContextSwitcher"',
+                'id="btnGlobalSearch"',
                 'id="btnPillarSwitcher"',
                 'id="btnUserMenu"',
                 'id="userMenuPopover"',
+                'id="oawSearchDialog"',
+                'id="oawSearchInput"',
+                '<label for="oawSearchInput"',
+                'data-search-scope="projects"',
+                'data-search-scope="all"',
+                'id="oawSearchExpandBtn"',
                 "oaw-pop-badge--preview",
                 "Open Preview",
+                "Primary-source manuscript and historical studies",
             ):
                 self.assertIn(needle, decoded, f"Missing '{needle}' in {page}")
+
+            self.assertRegex(
+                raw,
+                re.compile(
+                    r'<div class="oaw-topbar-right">\s*'
+                    r'<button\b[^>]*\bid="btnGlobalSearch"[^>]*>(?:(?!</button>).)*?</button>\s*'
+                    r'<div class="oaw-pillar-launcher">',
+                    re.DOTALL,
+                ),
+                f"#btnGlobalSearch must sit immediately before .oaw-pillar-launcher inside .oaw-topbar-right in {page}",
+            )
+            self.assertRegex(
+                raw,
+                r'<dialog\b[^>]*\bid="oawSearchDialog"[^>]*\bclosedby="any"[^>]*>',
+                f"#oawSearchDialog must declare closedby='any' in {page}",
+            )
+            self.assertRegex(
+                raw,
+                re.compile(
+                    r'<footer\b[^>]*>.*?<nav\b[^>]*class="oaw-footer-links"[^>]*>.*?'
+                    r'href="https://research\.oaworkbench\.org/".*?</nav>.*?</footer>',
+                    re.DOTALL,
+                ),
+                f"footer .oaw-footer-links must include research.oaworkbench.org in {page}",
+            )
 
             pillar_match = re.search(
                 r'<div[^>]*\bid="pillarPopover"[^>]*>.*?</ul>',
@@ -149,6 +198,20 @@ class HubContractTests(unittest.TestCase):
             )
             self.assertIsNotNone(pillar_match, f"Missing #pillarPopover list in {page}")
             pillar_html = pillar_match.group(0) if pillar_match else ""
+            for pillar_title in ("Home", "Learn", "Projects", "Research"):
+                self.assertRegex(
+                    pillar_html,
+                    re.compile(
+                        r'<a\b[^>]*class="oaw-pop-row[^"]*"[^>]*>'
+                        r"(?:(?!</a>).)*?<svg\b"
+                        r"(?:(?!</a>).)*?"
+                        + re.escape(pillar_title)
+                        + r"(?:(?!</a>).)*?</a>",
+                        re.DOTALL,
+                    ),
+                    f"Expected inline <svg> icon on {pillar_title} row inside #pillarPopover in {page}",
+                )
+
             learn_badge_re = re.compile(
                 r'<a\b[^>]*href="https://learn\.oaworkbench\.org/"[^>]*>'
                 r"(?:(?!</a>).)*?"
@@ -162,6 +225,21 @@ class HubContractTests(unittest.TestCase):
                 pillar_html,
                 learn_badge_re,
                 f"Expected Open Preview badge on Learn row inside #pillarPopover in {page}",
+            )
+
+            research_row_re = re.compile(
+                r'<a\b(?=[^>]*\bclass="oaw-pop-row")(?=[^>]*\bhref="https://research\.oaworkbench\.org/")[^>]*>'
+                r"(?:(?!</a>).)*?Research"
+                r"(?:(?!</a>).)*?Primary-source manuscript and historical studies"
+                r"(?:(?!</a>).)*?"
+                r'<span class="oaw-pop-badge oaw-pop-badge--preview">Preview</span>'
+                r"(?:(?!</a>).)*?</a>",
+                re.DOTALL,
+            )
+            self.assertRegex(
+                pillar_html,
+                research_row_re,
+                f"Expected upgraded Research row inside #pillarPopover in {page}",
             )
 
             self.assertNotIn("oaw-swatch-group", raw, f"Exposed swatch dots should not appear in {page}")
@@ -188,14 +266,24 @@ class HubContractTests(unittest.TestCase):
             self.assertIn(needle, index_decoded, f"Missing '{needle}' in index.html")
 
         not_found = _read("404.html")
-        for asset_ref in ('href="/styles/tokens.css"', 'href="/styles/masthead.css"', 'src="/src/app.js"'):
+        for asset_ref in (
+            'href="/styles/tokens.css"',
+            'href="/styles/masthead.css"',
+            'href="/styles/search.css"',
+            'src="/src/app.js"',
+        ):
             self.assertIn(asset_ref, not_found, f"404.html must use root-relative asset {asset_ref}")
 
     def test_css_and_js_hygiene(self) -> None:
-        for css_rel in ("styles/tokens.css", "styles/masthead.css", "styles/projects-hub.css"):
+        for css_rel in ("styles/tokens.css", "styles/masthead.css", "styles/search.css", "styles/projects-hub.css"):
             css = _read(css_rel)
             self.assertNotIn("!important", css, f"!important found in {css_rel}")
             self.assertNotIn("bar-preview-strip", css, f"Stale preview class in {css_rel}")
+
+        search_css = _read("styles/search.css")
+        self.assertNotRegex(search_css, r"#[0-9a-fA-F]{3,8}", "Raw hex color found in styles/search.css")
+        for needle in ("@media (min-width: 960px)", "overscroll-behavior: contain", "dialog.oaw-search-dialog"):
+            self.assertIn(needle, search_css, f"Missing '{needle}' in styles/search.css")
 
         masthead_css = _read("styles/masthead.css")
         self.assertIn("height: 46px;", masthead_css)
@@ -217,7 +305,7 @@ class HubContractTests(unittest.TestCase):
         ):
             self.assertIn(needle, hub_css, f"Missing '{needle}' in styles/projects-hub.css")
 
-        for js_rel in ("src/app.js", "src/catalog.js", "src/masthead.js", "src/hub.js"):
+        for js_rel in ("src/app.js", "src/catalog.js", "src/masthead.js", "src/search.js", "src/hub.js"):
             js = _read(js_rel)
             self.assertNotIn("innerHTML", js, f"innerHTML forbidden in {js_rel}")
             js_lower = js.lower()
@@ -226,6 +314,17 @@ class HubContractTests(unittest.TestCase):
                 if banned == "masthead" and js_rel in ("src/app.js", "src/masthead.js"):
                     continue  # internal initMasthead symbol in masthead.js/app.js
                 self.assertNotIn(banned, js_lower, f"Forbidden '{banned}' in {js_rel}")
+
+        search_js = _read("src/search.js")
+        for needle in (
+            "export function initSearch",
+            "/search-index.json",
+            "https://oaworkbench.org/search-index.json",
+            "https://learn.oaworkbench.org/search-index.json",
+            "https://research.oaworkbench.org/search-index.json",
+            "isComposing",
+        ):
+            self.assertIn(needle, search_js, f"Missing '{needle}' in src/search.js")
 
         catalog_js = _read("src/catalog.js")
         self.assertIn("title: 'Antigravity Nexus'", catalog_js)
@@ -238,12 +337,100 @@ class HubContractTests(unittest.TestCase):
         self.assertIn("title: 'Research'", catalog_js)
         self.assertIn("href: 'https://oaworkbench.org/'", catalog_js)
         self.assertIn("href: 'https://learn.oaworkbench.org/'", catalog_js)
+        self.assertIn("href: 'https://research.oaworkbench.org/'", catalog_js)
         self.assertIn("status: 'preview'", catalog_js)
         self.assertIn("badge: 'Open Preview'", catalog_js)
-        self.assertRegex(catalog_js, r"soon:\s*true")
+        self.assertIn("badge: 'Preview'", catalog_js)
+        self.assertIn("Primary-source manuscript and historical studies", catalog_js)
+        self.assertIn("svgPaths:", catalog_js)
+        self.assertNotRegex(catalog_js, r"soon:\s*true")
+        self.assertRegex(
+            catalog_js,
+            re.compile(
+                r"id:\s*'research'.*?"
+                r"href:\s*'https://research\.oaworkbench\.org/'.*?"
+                r"svgPaths:\s*\[.*?\].*?"
+                r"Primary-source manuscript and historical studies.*?"
+                r"status:\s*'preview'.*?"
+                r"badge:\s*'Preview'",
+                re.DOTALL,
+            ),
+        )
 
         masthead_js = _read("src/masthead.js")
         self.assertIn("oaw-pop-badge--preview", masthead_js)
+
+    def test_search_index_manifest_schema(self) -> None:
+        manifest = json.loads(_read("search-index.json"))
+        self.assertIsInstance(manifest, dict)
+
+        version = manifest.get("version")
+        self.assertIsInstance(version, str)
+        self.assertTrue(version.strip(), "search-index.json version must be non-empty")
+
+        updated_at = manifest.get("updated_at")
+        self.assertIsInstance(updated_at, str)
+        self.assertRegex(updated_at, r"^\d{4}-\d{2}-\d{2}$")
+
+        self.assertEqual(manifest.get("pillar"), "projects")
+
+        entries = manifest.get("entries")
+        self.assertIsInstance(entries, list)
+        self.assertGreaterEqual(len(entries), 13)
+
+        seen_ids: set[str] = set()
+        seen_urls: set[str] = set()
+
+        for entry in entries:
+            self.assertIsInstance(entry, dict)
+            for field in ("id", "title", "category", "summary"):
+                val = entry.get(field)
+                self.assertIsInstance(val, str, f"Entry {entry!r} field {field} must be str")
+                self.assertTrue(val.strip(), f"Entry {entry!r} field {field} must be non-empty")
+
+            self.assertEqual(entry.get("pillar"), "projects")
+
+            keywords = entry.get("keywords")
+            self.assertIsInstance(keywords, list)
+            self.assertGreater(len(keywords), 0, f"Entry {entry['id']} keywords must be non-empty")
+            for kw in keywords:
+                self.assertIsInstance(kw, str)
+                self.assertTrue(kw.strip(), f"Entry {entry['id']} contains blank keyword")
+
+            url = entry.get("url")
+            self.assertIsInstance(url, str)
+            self.assertTrue(
+                url.startswith("https://projects.oaworkbench.org/"),
+                f"Unexpected entry url: {url}",
+            )
+
+            entry_id = entry["id"]
+            self.assertNotIn(entry_id, seen_ids, f"Duplicate entry id: {entry_id}")
+            seen_ids.add(entry_id)
+
+            parts = urlsplit(url)
+            norm_url = urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), parts.query, parts.fragment))
+            self.assertNotIn(norm_url, seen_urls, f"Duplicate normalized url: {norm_url}")
+            seen_urls.add(norm_url)
+
+        self.assertTrue(any(e["title"] == "OAW Projects Hub" for e in entries))
+        categories = {e["category"] for e in entries}
+        for required_cat in ("Overview", "Demo", "Docs", "Capability"):
+            self.assertIn(required_cat, categories)
+
+        for project_name in (
+            "Antigravity Nexus",
+            "Quiet User Interface Skills",
+            "Advanced Network Utilities",
+        ):
+            project_entries = [e for e in entries if project_name in e["title"]]
+            project_cats = {e["category"] for e in project_entries}
+            for required_cat in ("Overview", "Demo", "Docs", "Capability"):
+                self.assertIn(
+                    required_cat,
+                    project_cats,
+                    f"Missing {required_cat} entry for {project_name} in search-index.json",
+                )
 
     def test_robots_sitemap_and_indexing_hygiene(self) -> None:
         robots = _read("robots.txt")

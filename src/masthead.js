@@ -39,18 +39,42 @@ function createEl(tag, attrs = {}, children = []) {
   return node;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function createSvgIcon(paths) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  const attrs = {
+    width: '14',
+    height: '14',
+    viewBox: '0 0 16 16',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.5',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+  };
+  for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, v);
+  for (const d of paths) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
 function buildPopItem(item) {
-  const isDisabledSoon = Boolean(item.soon || item.status === 'soon');
   const isActive = Boolean(item.active || item.status === 'active');
   const isPreview = Boolean(item.preview || item.status === 'preview');
-  const tag = isDisabledSoon ? 'div' : item.href ? 'a' : 'button';
-  const cls = `oaw-pop-row${isActive ? ' is-active' : ''}${isDisabledSoon && !isActive ? ' is-soon' : ''}`;
+  const tag = item.href ? 'a' : 'button';
   const attrs = {
-    className: cls,
+    className: `oaw-pop-row${isActive ? ' is-active' : ''}`,
     'aria-current': isActive ? 'page' : null,
-    ...(tag === 'a' ? { href: item.href } : tag === 'button' ? { type: 'button' } : {}),
-    ...(isDisabledSoon ? { 'aria-disabled': 'true' } : {}),
+    ...(tag === 'a' ? { href: item.href } : { type: 'button' }),
   };
+  const iconNode = Array.isArray(item.svgPaths)
+    ? createSvgIcon(item.svgPaths)
+    : createEl('i', { className: item.icon });
   const trailing = item.badge
     ? createEl('span', { className: `oaw-pop-badge${isPreview ? ' oaw-pop-badge--preview' : ''}`, textContent: item.badge })
     : isActive
@@ -58,7 +82,7 @@ function buildPopItem(item) {
       : null;
   return createEl('li', {}, [
     createEl(tag, attrs, [
-      createEl('span', { className: 'oaw-pop-icon-well', 'aria-hidden': 'true' }, [createEl('i', { className: item.icon })]),
+      createEl('span', { className: 'oaw-pop-icon-well', 'aria-hidden': 'true' }, [iconNode]),
       createEl('span', { className: 'oaw-pop-row-body' }, [
         createEl('span', { className: 'oaw-pop-row-title', textContent: item.title }),
         createEl('span', { className: 'oaw-pop-row-sub', textContent: item.desc }),

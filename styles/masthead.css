@@ -203,8 +203,6 @@
     background: var(--sig-bg);
     border-color: color-mix(in oklab, var(--sig-border) 30%, transparent);
   }
-  .oaw-pop-row.is-soon { opacity: 0.72; cursor: default; }
-  .oaw-pop-row.is-soon:hover { background: transparent; }
 
   .oaw-pop-check { color: var(--accent-link); font-size: 0.80rem; flex-shrink: 0; }
   .oaw-pop-ext { color: var(--ink-muted); font-size: 0.74rem; flex-shrink: 0; }
@@ -220,6 +218,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+  }
+  .oaw-pop-icon-well svg {
+    width: 14px;
+    height: 14px;
+    display: block;
     flex-shrink: 0;
   }
   .oaw-pop-row.is-active .oaw-pop-icon-well {

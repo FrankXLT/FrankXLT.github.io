@@ -1,0 +1,320 @@
+{
+  "version": "1.5.0",
+  "updated_at": "2026-11-27",
+  "pillar": "projects",
+  "entries": [
+    {
+      "id": "projects-hub",
+      "pillar": "projects",
+      "title": "OAW Projects Hub",
+      "category": "Hub",
+      "summary": "Open-source developer tools, interactive browser demos, and documentation across the Open Agentic Workbench Projects hub.",
+      "keywords": [
+        "oaw",
+        "projects",
+        "hub",
+        "open source",
+        "developer tools",
+        "browser demos",
+        "documentation"
+      ],
+      "url": "https://projects.oaworkbench.org/"
+    },
+    {
+      "id": "agy-nexus-overview",
+      "pillar": "projects",
+      "title": "Antigravity Nexus — Overview",
+      "category": "Overview",
+      "summary": "Connect external AI tools to your local Antigravity IDE, track model quota percentages, and route routine edits to smaller helper models.",
+      "keywords": [
+        "antigravity nexus",
+        "agy-nexus-mcp",
+        "overview",
+        "mcp",
+        "ide bridge",
+        "quota",
+        "helper routing"
+      ],
+      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/"
+    },
+    {
+      "id": "agy-nexus-demo",
+      "pillar": "projects",
+      "title": "Antigravity Nexus — Demo",
+      "category": "Demo",
+      "summary": "Interactive browser sandbox demonstrating Antigravity Nexus routing decisions, model quota telemetry, and workspace exploration.",
+      "keywords": [
+        "antigravity nexus",
+        "agy-nexus-mcp",
+        "demo",
+        "interactive",
+        "sandbox",
+        "quota",
+        "routing"
+      ],
+      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/demo/"
+    },
+    {
+      "id": "agy-nexus-docs",
+      "pillar": "projects",
+      "title": "Antigravity Nexus — Docs",
+      "category": "Docs",
+      "summary": "Setup instructions, Docker commands, configuration options, and tool reference documentation for Antigravity Nexus.",
+      "keywords": [
+        "antigravity nexus",
+        "agy-nexus-mcp",
+        "docs",
+        "documentation",
+        "setup",
+        "docker",
+        "reference"
+      ],
+      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/docs/"
+    },
+    {
+      "id": "agy-nexus-bridge",
+      "pillar": "projects",
+      "title": "Antigravity Nexus — Two-Doorway IDE Bridge & Helper Routing",
+      "category": "Capability",
+      "summary": "Links external MCP clients to your running IDE while routing straightforward edits and summaries to fast helper models.",
+      "keywords": [
+        "antigravity nexus",
+        "two-doorway",
+        "ide bridge",
+        "helper routing",
+        "mcp",
+        "model routing"
+      ],
+      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/#payoffsTitle"
+    },
+    {
+      "id": "agy-nexus-quota",
+      "pillar": "projects",
+      "title": "Antigravity Nexus — 8-Model Quota Telemetry & Dual-Pool Tracking",
+      "category": "Capability",
+      "summary": "Displays remaining quota percentages across eight supported Gemini and Claude models separated into independent usage pools.",
+      "keywords": [
+        "antigravity nexus",
+        "8-model",
+        "quota telemetry",
+        "dual-pool tracking",
+        "gemini",
+        "claude",
+        "monitoring"
+      ],
+      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/#previewTitle"
+    },
+    {
+      "id": "agy-nexus-workspace",
+      "pillar": "projects",
+      "title": "Antigravity Nexus — Workspace Session & Artifact Explorer",
+      "category": "Capability",
+      "summary": "Inspect active workspace sessions, generated artifacts, and conversation records from one structured browser view.",
+      "keywords": [
+        "antigravity nexus",
+        "workspace",
+        "session explorer",
+        "artifact explorer",
+        "artifacts",
+        "demo"
+      ],
+      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/demo/#workspace"
+    },
+    {
+      "id": "quiet-ui-overview",
+      "pillar": "projects",
+      "title": "Quiet User Interface Skills — Overview",
+      "category": "Overview",
+      "summary": "Zero-dependency four-theme design system, calibrated SVG chart and schematic compilers, plain-language framing, and automated layout audits.",
+      "keywords": [
+        "quiet user interface skills",
+        "quiet-ui-skills",
+        "overview",
+        "design system",
+        "themes",
+        "svg",
+        "layout audits"
+      ],
+      "url": "https://projects.oaworkbench.org/quiet-ui-skills/"
+    },
+    {
+      "id": "quiet-ui-demo",
+      "pillar": "projects",
+      "title": "Quiet User Interface Skills — Demo",
+      "category": "Demo",
+      "summary": "Live interactive showcase of Quiet User Interface theme switching, SVG chart rendering, and automated DOM layout inspection.",
+      "keywords": [
+        "quiet user interface skills",
+        "quiet-ui-skills",
+        "demo",
+        "interactive",
+        "themes",
+        "svg charts"
+      ],
+      "url": "https://projects.oaworkbench.org/quiet-ui-skills/demo/"
+    },
+    {
+      "id": "quiet-ui-docs",
+      "pillar": "projects",
+      "title": "Quiet User Interface Skills — Docs",
+      "category": "Docs",
+      "summary": "Installation steps, skill guides, color tokens, and automated audit workflows for Quiet User Interface Skills.",
+      "keywords": [
+        "quiet user interface skills",
+        "quiet-ui-skills",
+        "docs",
+        "documentation",
+        "install",
+        "design tokens",
+        "skills"
+      ],
+      "url": "https://projects.oaworkbench.org/quiet-ui-skills/docs/"
+    },
+    {
+      "id": "quiet-ui-themes",
+      "pillar": "projects",
+      "title": "Quiet User Interface Skills — Four-Theme Design System & Layout Audits",
+      "category": "Capability",
+      "summary": "Provides Pure White, Warm Paper, Dark, and Dark Paper themes paired with automated browser checks for spacing, contrast, and overflow.",
+      "keywords": [
+        "quiet user interface skills",
+        "four-theme",
+        "design system",
+        "layout audits",
+        "contrast",
+        "css"
+      ],
+      "url": "https://projects.oaworkbench.org/quiet-ui-skills/#pillar-quiet-ui"
+    },
+    {
+      "id": "quiet-ui-svg",
+      "pillar": "projects",
+      "title": "Quiet User Interface Skills — Calibrated SVG Charts & Schematics",
+      "category": "Capability",
+      "summary": "Generates crisp, dependency-free SVG charts and technical diagrams with measured typography and clean coordinate geometry.",
+      "keywords": [
+        "quiet user interface skills",
+        "svg",
+        "charts",
+        "schematics",
+        "diagrams",
+        "visualization"
+      ],
+      "url": "https://projects.oaworkbench.org/quiet-ui-skills/#pillar-quiet-evidence"
+    },
+    {
+      "id": "quiet-ui-framing",
+      "pillar": "projects",
+      "title": "Quiet User Interface Skills — Plain-Language Framing & Review Audits",
+      "category": "Capability",
+      "summary": "Shapes documentation and interface copy into clear, reader-focused language verified through structured review checks.",
+      "keywords": [
+        "quiet user interface skills",
+        "plain-language",
+        "framing",
+        "review audits",
+        "copy",
+        "documentation"
+      ],
+      "url": "https://projects.oaworkbench.org/quiet-ui-skills/#pillar-quiet-bridge"
+    },
+    {
+      "id": "netutils-overview",
+      "pillar": "projects",
+      "title": "Advanced Network Utilities — Overview",
+      "category": "Overview",
+      "summary": "Lightweight pure-Go MCP server offering 33 network diagnostic tools, saved targets, 30-day scheduled monitoring, and visual telemetry.",
+      "keywords": [
+        "advanced network utilities",
+        "mcp-adv-netutils",
+        "overview",
+        "go",
+        "mcp",
+        "network diagnostics"
+      ],
+      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/"
+    },
+    {
+      "id": "netutils-demo",
+      "pillar": "projects",
+      "title": "Advanced Network Utilities — Demo",
+      "category": "Demo",
+      "summary": "Interactive browser demo featuring Apache ECharts network telemetry views and Three-Tier ASCII diagnostic cards.",
+      "keywords": [
+        "advanced network utilities",
+        "mcp-adv-netutils",
+        "demo",
+        "apache echarts",
+        "ascii cards",
+        "telemetry"
+      ],
+      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/demo/"
+    },
+    {
+      "id": "netutils-docs",
+      "pillar": "projects",
+      "title": "Advanced Network Utilities — Docs",
+      "category": "Docs",
+      "summary": "Container setup guide, tool parameter reference, and usage details for all 33 Advanced Network Utilities tools.",
+      "keywords": [
+        "advanced network utilities",
+        "mcp-adv-netutils",
+        "docs",
+        "documentation",
+        "docker",
+        "reference"
+      ],
+      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/docs/"
+    },
+    {
+      "id": "netutils-tools",
+      "pillar": "projects",
+      "title": "Advanced Network Utilities — 33 Pure-Go Diagnostic Tools & Recipes",
+      "category": "Capability",
+      "summary": "Runs DNS lookups, ping, traceroute, TLS certificate checks, port scans, and multi-step diagnostic recipes from one compact binary.",
+      "keywords": [
+        "advanced network utilities",
+        "33 tools",
+        "pure-go",
+        "diagnostic tools",
+        "recipes",
+        "dns",
+        "ping",
+        "tls",
+        "traceroute"
+      ],
+      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/#capTitle"
+    },
+    {
+      "id": "netutils-studio",
+      "pillar": "projects",
+      "title": "Advanced Network Utilities — Apache ECharts Network Studio & ASCII Cards",
+      "category": "Capability",
+      "summary": "Presents latency, packet loss, and path health through interactive ECharts charts alongside readable Three-Tier ASCII summary cards.",
+      "keywords": [
+        "advanced network utilities",
+        "apache echarts",
+        "network studio",
+        "ascii cards",
+        "telemetry",
+        "visualization"
+      ],
+      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/#readoutTitle"
+    },
+    {
+      "id": "netutils-archive",
+      "pillar": "projects",
+      "title": "Advanced Network Utilities — Saved Destinations, Cron Monitor & 30-Day Archive",
+      "category": "Capability",
+      "summary": "Manages recurring network checks against saved target lists and retains 30 days of historical diagnostic snapshots.",
+      "keywords": [
+        "advanced network utilities",
+        "saved destinations",
+        "cron monitor",
+        "30-day archive",
+        "scheduled checks"
+      ],
+      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/#conceptsTitle"
+    }
+  ]
+}

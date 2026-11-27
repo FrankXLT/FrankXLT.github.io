@@ -21,18 +21,19 @@ from typing import Any
 from PIL import Image
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
 try:
     from hub_dom_audit import (
         assert_canonical_links, assert_explore_grid_and_buttons, assert_layout_clean,
-        assert_no_severe_console, assert_pillar_open_preview_badge,
+        assert_no_severe_console, assert_pillar_open_preview_badge, assert_search_trigger_responsive,
     )
 except ImportError:
     from scripts.hub_dom_audit import (
         assert_canonical_links, assert_explore_grid_and_buttons, assert_layout_clean,
-        assert_no_severe_console, assert_pillar_open_preview_badge,
+        assert_no_severe_console, assert_pillar_open_preview_badge, assert_search_trigger_responsive,
     )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -198,12 +199,13 @@ def _verify_popovers_and_mobile(driver: webdriver.Chrome, out_dir: Path) -> list
     assert driver.execute_script("return !document.getElementById('contextPopover').matches(':popover-open')")
     assert driver.execute_script("return document.getElementById('pillarPopover').matches(':popover-open')")
     pillar_pop_text = driver.find_element(By.ID, "pillarPopover").text
-    for expected in ("Home", "Learn", "Open Preview", "Projects", "Active", "Research", "Soon"):
+    for expected in ("Home", "Learn", "Open Preview", "Projects", "Active", "Research", "Preview"):
         assert expected in pillar_pop_text, f"Missing '{expected}' in pillarPopover"
     assert "Front Door" not in pillar_pop_text
     assert driver.execute_script(
-        "return document.querySelector('#pillarPopover .oaw-pop-row.is-soon')?.getAttribute('aria-disabled') === 'true'"
-    )
+        "const r = document.querySelector('#pillarPopover a[href=\"https://research.oaworkbench.org/\"]');"
+        "return Boolean(r && r.querySelector('.oaw-pop-badge--preview')?.textContent?.trim() === 'Preview');"
+    ), "Missing live Research link or Preview badge in pillarPopover"
     assert_pillar_open_preview_badge(driver, "home_pillars_1440x900")
     _snap(driver, out_dir, captures, "projects_home_pillars_open_1440x900.png", 1440, 900)
 
@@ -258,9 +260,11 @@ def _verify_404_and_nojs(
         "const p = document.getElementById('pillarPopover');"
         "const vis = (s) => { const r = p?.querySelector(s)?.getBoundingClientRect();"
         " return Boolean(r && r.width > 0 && r.height > 0); };"
+        "const resLink = p?.querySelector('a[href=\"https://research.oaworkbench.org/\"]');"
         "return Boolean(p?.matches(':popover-open')) && vis('a[href=\"https://oaworkbench.org/\"]') "
-        "&& vis('a[href=\"https://learn.oaworkbench.org/\"]');"
-    ), "404 pillarPopover Home/Learn links not open/visible"
+        "&& vis('a[href=\"https://learn.oaworkbench.org/\"]') && vis('a[href=\"https://research.oaworkbench.org/\"]') "
+        "&& resLink?.querySelector('.oaw-pop-badge--preview')?.textContent?.trim() === 'Preview';"
+    ), "404 pillarPopover Home/Learn/Research Preview links not open/visible"
     _snap(driver, out_dir, captures, "404_pillars_open_1440x900.png", 1440, 900)
 
     driver.switch_to.active_element.send_keys(Keys.ESCAPE)
@@ -312,6 +316,195 @@ def _assert_indexing_endpoints(base_url: str) -> None:
     assert locs == list(EXPECTED_SITEMAP_URLS), f"Unexpected sitemap <loc> entries: {locs}"
 
 
+def _assert_search_index_endpoint(base_url: str) -> None:
+    with urllib.request.urlopen(f"{base_url}/search-index.json", timeout=5) as resp:
+        assert resp.status == 200, f"Expected 200 for search-index.json, got {resp.status}"
+        payload = json.loads(resp.read().decode("utf-8"))
+    assert isinstance(payload, dict), f"Unexpected search-index.json type: {type(payload)}"
+    assert payload.get("pillar") == "projects", f"Unexpected pillar: {payload.get('pillar')!r}"
+    assert isinstance(payload.get("version"), str) and payload["version"].strip(), "Missing search-index.json version"
+    assert isinstance(payload.get("updated_at"), str) and payload["updated_at"].strip(), "Missing updated_at"
+    entries = payload.get("entries")
+    assert isinstance(entries, list) and len(entries) >= 3, f"Invalid search-index.json entries: {entries}"
+    for entry in entries:
+        for field in ("id", "pillar", "title", "category", "summary", "url"):
+            assert isinstance(entry.get(field), str) and entry[field].strip(), f"Invalid {field} in {entry}"
+        assert isinstance(entry.get("keywords"), list) and all(isinstance(k, str) and k.strip() for k in entry["keywords"]), (
+            f"Invalid keywords in {entry}"
+        )
+
+
+def _wait_until(predicate: Any, timeout: float = 3.0, err: str = "Condition timed out") -> Any:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        val = predicate()
+        if val:
+            return val
+        time.sleep(0.05)
+    raise AssertionError(err)
+
+
+def _verify_cross_pillar_search_cdp(driver: webdriver.Chrome) -> None:
+    mocks = {
+        "https://oaworkbench.org/search-index.json": {
+            "version": "1.0.0", "updated_at": "2026-11-27", "pillar": "home",
+            "entries": [
+                {
+                    "id": "home-hub", "pillar": "home", "title": "Open Agentic Workbench",
+                    "category": "Overview", "summary": "Unified workbench front door across Learn, Projects, and Research.",
+                    "keywords": ["oaw", "home", "workbench"], "url": "https://oaworkbench.org/",
+                },
+                {
+                    "id": "dup-agy-nexus", "pillar": "projects", "title": "Antigravity Nexus (Duplicate)",
+                    "category": "Overview", "summary": "Duplicate normalized URL test entry.",
+                    "keywords": ["duplicate", "nexus"], "url": "https://projects.oaworkbench.org/agy-nexus-mcp/",
+                },
+            ],
+        },
+        "https://learn.oaworkbench.org/search-index.json": {
+            "version": "1.0.0", "updated_at": "2026-11-27", "pillar": "learn",
+            "entries": [{
+                "id": "learn-equations", "pillar": "learn", "title": "Interactive Engineering Equations",
+                "category": "Guide", "summary": "Visual calculus, chemistry, and engineering worlds.",
+                "keywords": ["learn", "equations", "chemistry"], "url": "https://learn.oaworkbench.org/equations/",
+            }],
+        },
+        "https://research.oaworkbench.org/search-index.json": {
+            "version": "1.0.0", "updated_at": "2026-11-27", "pillar": "research",
+            "entries": [{
+                "id": "research-manuscripts", "pillar": "research", "title": "Primary-Source Manuscripts Archive",
+                "category": "Study", "summary": "Curated manuscripts and historical source analyses.",
+                "keywords": ["manuscripts", "research", "history"], "url": "https://research.oaworkbench.org/manuscripts/",
+            }],
+        },
+    }
+    devtools, conn = driver.start_devtools()
+
+    def _on_paused(event: Any) -> None:
+        url = str(getattr(event.request, "url", ""))
+        if payload := mocks.get(url):
+            b64 = base64.b64encode(json.dumps(payload).encode("utf-8")).decode("ascii")
+            conn.send_cmd("Fetch.fulfillRequest", {
+                "requestId": str(event.request_id), "responseCode": 200,
+                "responseHeaders": [
+                    {"name": "Content-Type", "value": "application/json"},
+                    {"name": "Access-Control-Allow-Origin", "value": "*"},
+                ],
+                "body": b64,
+            })
+        else:
+            conn.send_cmd("Fetch.continueRequest", {"requestId": str(event.request_id)})
+
+    cb_id = conn.on(devtools.fetch.RequestPaused, _on_paused)
+    conn.send_cmd("Fetch.enable", {
+        "patterns": [
+            {"urlPattern": "https://oaworkbench.org/search-index.json", "requestStage": "Request"},
+            {"urlPattern": "https://*.oaworkbench.org/search-index.json", "requestStage": "Request"},
+        ],
+    })
+    try:
+        driver.find_element(By.ID, "oawSearchExpandBtn").click()
+        _wait_until(
+            lambda: driver.execute_script(
+                "return document.querySelector('#oawSearchDialog [data-search-scope=\"all\"]')?.getAttribute('aria-pressed') === 'true' "
+                "&& document.getElementById('oawSearchResults')?.textContent?.includes('Primary-Source Manuscripts Archive');"
+            ),
+            err="Cross-pillar All OAW expansion did not render Research manuscript result",
+        )
+        driver.find_element(By.ID, "oawSearchClearBtn").click()
+        merged = _wait_until(
+            lambda: driver.execute_script(
+                "const links = [...document.querySelectorAll('#oawSearchResults a.oaw-search-result')];"
+                "const text = document.getElementById('oawSearchResults')?.textContent || '';"
+                "if (!text.includes('Open Agentic Workbench') || !text.includes('Interactive Engineering Equations') "
+                "|| !text.includes('Primary-Source Manuscripts Archive') || !text.includes('Antigravity Nexus')) return null;"
+                "return links.map((a) => ({ href: a.getAttribute('href') || '', meta: a.querySelector('.oaw-search-result-meta')?.textContent || '' }));"
+            ),
+            err="Merged All OAW clear-query state missing one or more pillars",
+        )
+        norm_urls = [item["href"].rstrip("/").removesuffix("/index.html") for item in merged]
+        assert len(norm_urls) == len(set(norm_urls)), f"Duplicate normalized URLs found: {norm_urls}"
+        assert norm_urls.count("https://projects.oaworkbench.org/agy-nexus-mcp") == 1, f"Expected deduplicated agy-nexus-mcp URL: {norm_urls}"
+        assert_no_severe_console(driver, "search_flows")
+    finally:
+        conn.remove_callback(devtools.fetch.RequestPaused, cb_id)
+        conn.send_cmd("Fetch.disable", {})
+
+
+def _verify_search_flows(driver: webdriver.Chrome, base_url: str, out_dir: Path) -> list[dict[str, Any]]:
+    captures: list[dict[str, Any]] = []
+    driver.get(f"{base_url}/")
+    _set_vp(driver, 1440, 900)
+    pre_reqs = driver.execute_script("return performance.getEntriesByType('resource').filter((e) => e.name.includes('search-index.json')).length;")
+    assert pre_reqs == 0, f"Expected 0 search-index.json requests on clean load, got {pre_reqs}"
+
+    driver.find_element(By.ID, "btnGlobalSearch").click()
+    _wait_until(
+        lambda: driver.execute_script(
+            "const d = document.getElementById('oawSearchDialog'), r = document.getElementById('oawSearchResults')?.textContent || '';"
+            "return Boolean(d?.open) && r.includes('Antigravity Nexus') && r.includes('Quiet User Interface Skills') "
+            "&& r.includes('Advanced Network Utilities');"
+        ),
+        err="Search dialog failed to open or lazily render Projects results",
+    )
+    assert driver.execute_script(
+        "return document.querySelector('#oawSearchDialog [data-search-scope=\"projects\"]')?.getAttribute('aria-pressed') === 'true' "
+        "&& performance.getEntriesByType('resource').some((e) => e.name.includes('/search-index.json'));"
+    ), "Projects scope inactive or /search-index.json missing from resource timing"
+    _snap(driver, out_dir, captures, "projects_search_open_1440x900.png", 1440, 900)
+    _snap(driver, out_dir, captures, "projects_search_mobile_390x844.png", 390, 844)
+    _set_vp(driver, 1440, 900)
+
+    inp = driver.find_element(By.ID, "oawSearchInput")
+    inp.send_keys("Quiet User Interface")
+    _wait_until(
+        lambda: driver.execute_script(
+            "const t = document.getElementById('oawSearchResults')?.textContent || '';"
+            "return t.includes('Quiet User Interface Skills') && !t.includes('Advanced Network Utilities');"
+        ),
+        err="Search filtering failed for 'Quiet User Interface'",
+    )
+    assert driver.execute_script("return [...document.querySelectorAll('#oawSearchResults a.oaw-search-result')].findIndex((a) => a.classList.contains('is-selected')) === 0;")
+    inp.send_keys(Keys.ARROW_DOWN)
+    assert driver.execute_script("return [...document.querySelectorAll('#oawSearchResults a.oaw-search-result')].findIndex((a) => a.classList.contains('is-selected')) === 1;")
+    driver.find_element(By.ID, "oawSearchClearBtn").click()
+    assert inp.get_attribute("value") == "" and "Advanced Network Utilities" in driver.find_element(By.ID, "oawSearchResults").text
+
+    inp.send_keys(Keys.ESCAPE)
+    _wait_until(lambda: driver.execute_script("return !document.getElementById('oawSearchDialog').open"), err="Escape did not close search")
+    driver.execute_script("document.activeElement?.blur?.();")
+    driver.switch_to.active_element.send_keys("/")
+    _wait_until(lambda: driver.execute_script("return Boolean(document.getElementById('oawSearchDialog').open)"), err="'/' shortcut failed")
+    ActionChains(driver).key_down(Keys.CONTROL).send_keys("k").key_up(Keys.CONTROL).perform()
+    _wait_until(lambda: driver.execute_script("return !document.getElementById('oawSearchDialog').open"), err="Ctrl+K did not toggle closed")
+    ActionChains(driver).key_down(Keys.CONTROL).send_keys("k").key_up(Keys.CONTROL).perform()
+    _wait_until(lambda: driver.execute_script("return Boolean(document.getElementById('oawSearchDialog').open)"), err="Ctrl+K did not toggle open")
+
+    driver.find_element(By.ID, "oawSearchInput").send_keys("manuscripts")
+    _wait_until(
+        lambda: driver.execute_script(
+            "const e = document.getElementById('oawSearchEmpty'), b = document.getElementById('oawSearchExpandBtn');"
+            "return Boolean(e && !e.hidden && b && !b.hidden && b.textContent.trim() === 'Search All OAW');"
+        ),
+        err="Empty state or Search All OAW button did not appear for 'manuscripts'",
+    )
+    _verify_cross_pillar_search_cdp(driver)
+
+    driver.get(f"{base_url}/missing/subpath/check")
+    _set_vp(driver, 1440, 900)
+    driver.find_element(By.ID, "btnGlobalSearch").click()
+    _wait_until(
+        lambda: driver.execute_script(
+            "return Boolean(document.getElementById('oawSearchDialog')?.open) "
+            "&& (document.getElementById('oawSearchResults')?.textContent || '').includes('Antigravity Nexus');"
+        ),
+        err="Search dialog failed on 404.html",
+    )
+    driver.find_element(By.ID, "oawSearchInput").send_keys(Keys.ESCAPE)
+    assert_no_severe_console(driver, "search_404", allow_404=True)
+    return captures
+
+
 def _apply_theme(driver: webdriver.Chrome, tid: str, scheme: str) -> None:
     driver.execute_script(
         "const btn = document.querySelector(`.oaw-theme-opt[data-theme-opt=\"${arguments[0]}\"]`);"
@@ -325,7 +518,7 @@ def _apply_theme(driver: webdriver.Chrome, tid: str, scheme: str) -> None:
 def _verify_indexing_and_responsive_layouts(driver: webdriver.Chrome, base_url: str, out_dir: Path) -> list[dict[str, Any]]:
     captures: list[dict[str, Any]] = []
     themes = (("white", "light"), ("paper", "light"), ("dark", "dark"), ("dark-paper", "dark"))
-    viewports = ((390, 844), (760, 900), (860, 1000), (900, 1000), (1440, 900))
+    viewports = ((390, 844), (760, 900), (860, 1000), (900, 1000), (960, 900), (1440, 900))
     home_caps = {
         ("white", 760, 900): ("projects_home_760x900.png", True),
         ("white", 860, 1000): ("projects_home_foldable_860x1000.png", True),
@@ -359,6 +552,7 @@ def _verify_indexing_and_responsive_layouts(driver: webdriver.Chrome, base_url: 
                 _set_vp(driver, w, h)
                 assert_layout_clean(driver, label)
                 assert_canonical_links(driver, label, is_404=is_404)
+                assert_search_trigger_responsive(driver, label, w)
                 if not is_404:
                     assert_explore_grid_and_buttons(driver, label, w)
                 if cap := caps.get((tid, w, h)):
@@ -381,9 +575,10 @@ def main() -> int:
         base_url = f"http://127.0.0.1:{srv.server_address[1]}"
         try:
             _assert_indexing_endpoints(base_url)
+            _assert_search_index_endpoint(base_url)
             subprocess.run([py_exe, "-B", str(AUDIT_QUIET_SCRIPT), f"{base_url}/", "--cdp", "--context", str(ROOT / ".quiet-ui.md"), "--allow-showcase-chrome"], check=True, timeout=60)
             for target_url, extra in ((f"{base_url}/", []), (f"{base_url}/missing/subpath/check", ["--ignore-console-regex", "404"])):
-                subprocess.run([py_exe, str(VISUAL_CONTRACT_SCRIPT), "--url", target_url, "--viewports", "390x844,760x900,860x1000,900x1000,1440x900", "--capture-mode", "audit_only", *extra], check=True, timeout=60)
+                subprocess.run([py_exe, str(VISUAL_CONTRACT_SCRIPT), "--url", target_url, "--viewports", "390x844,760x900,860x1000,900x1000,960x900,1440x900", "--capture-mode", "audit_only", *extra], check=True, timeout=60)
             subprocess.run([py_exe, str(VISUAL_CONTRACT_SCRIPT), "--url", f"{base_url}/", "--capture-mode", "paired_1904x971", "--out-dir", str(out_dir), "--prefix", "projects_hub"], check=True, timeout=60)
             with tempfile.TemporaryDirectory(prefix="oaw_proj_prof_") as prof:
                 driver = _make_driver(prof)
@@ -391,6 +586,7 @@ def main() -> int:
                     captures = _verify_desktop_and_themes(driver, base_url, out_dir)
                     captures.extend(_verify_popovers_and_mobile(driver, out_dir))
                     captures.extend(_verify_404_and_nojs(driver, base_url, out_dir))
+                    captures.extend(_verify_search_flows(driver, base_url, out_dir))
                     captures.extend(_verify_indexing_and_responsive_layouts(driver, base_url, out_dir))
                 finally:
                     driver.quit()
