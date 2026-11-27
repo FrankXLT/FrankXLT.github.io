@@ -196,6 +196,7 @@
     cursor: pointer;
     font-family: var(--font-sans);
   }
+  .oaw-pillar-popover .oaw-pop-row { gap: 9px; padding: 8px 9px; }
   .oaw-pop-row:hover { background: var(--bg-recessed); }
   .oaw-pop-row.is-active,
   .oaw-pop-row[aria-current="page"] {
@@ -245,6 +246,11 @@
     background: var(--bg-canvas);
     color: var(--accent-link);
     border-color: color-mix(in oklab, var(--sig-border) 40%, var(--border-grid));
+  }
+  .oaw-pop-badge--preview {
+    background: var(--ok-bg);
+    color: var(--ok-border);
+    border-color: color-mix(in oklab, var(--ok-border) 35%, var(--border-grid));
   }
 
   /* 4-Color Theme Switcher Inside @FrankXLT User Menu */

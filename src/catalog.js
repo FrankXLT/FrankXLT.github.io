@@ -25,7 +25,8 @@ export const PILLARS = [
     href: 'https://learn.oaworkbench.org/',
     icon: 'fa-solid fa-book-open',
     desc: 'Interactive engineering worlds, chemistry & equations',
-    status: 'link',
+    status: 'preview',
+    badge: 'Open Preview',
   },
   {
     id: 'projects',

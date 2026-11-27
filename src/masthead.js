@@ -42,6 +42,7 @@ function createEl(tag, attrs = {}, children = []) {
 function buildPopItem(item) {
   const isDisabledSoon = Boolean(item.soon || item.status === 'soon');
   const isActive = Boolean(item.active || item.status === 'active');
+  const isPreview = Boolean(item.preview || item.status === 'preview');
   const tag = isDisabledSoon ? 'div' : item.href ? 'a' : 'button';
   const cls = `oaw-pop-row${isActive ? ' is-active' : ''}${isDisabledSoon && !isActive ? ' is-soon' : ''}`;
   const attrs = {
@@ -51,7 +52,7 @@ function buildPopItem(item) {
     ...(isDisabledSoon ? { 'aria-disabled': 'true' } : {}),
   };
   const trailing = item.badge
-    ? createEl('span', { className: 'oaw-pop-badge', textContent: item.badge })
+    ? createEl('span', { className: `oaw-pop-badge${isPreview ? ' oaw-pop-badge--preview' : ''}`, textContent: item.badge })
     : isActive
       ? createEl('i', { className: 'fa-solid fa-check oaw-pop-check', 'aria-hidden': 'true' })
       : null;

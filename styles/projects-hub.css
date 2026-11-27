@@ -150,16 +150,18 @@
     letter-spacing: -0.02em; color: var(--ink-primary); margin: 0 0 0.25rem;
   }
   .portal-section-sub { font-size: 0.90rem; color: var(--ink-secondary); margin: 0; }
-  .explore-projects-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .explore-projects-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.95rem; }
 
   .project-hub-card {
-    display: flex; flex-direction: column; background: var(--bg-elevated);
-    border: 1px solid var(--border-grid); border-radius: var(--radius-card); padding: 1.35rem;
+    display: flex; flex-direction: column; min-inline-size: 0; min-width: 0;
+    background: var(--bg-elevated); border: 1px solid var(--border-grid);
+    border-radius: var(--radius-card); padding: 1.15rem;
     transition: border-color 0.15s ease, transform 0.15s ease;
   }
   .project-hub-card:hover { border-color: var(--accent-link); transform: translateY(-2px); }
   .project-hub-card-top {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 0.9rem;
+    container: card-top / inline-size;
   }
   .subject-card-icon-wrap {
     width: 36px; height: 36px; border-radius: 9px; background: var(--tint-indigo-bg);
@@ -170,13 +172,18 @@
   .project-hub-desc {
     font-size: 0.88rem; color: var(--ink-secondary); line-height: 1.5; margin: 0 0 1.2rem; flex-grow: 1;
   }
-  .project-card-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .project-card-links {
+    margin-top: auto; padding-top: 0.15rem;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem;
+    container: card-actions / inline-size;
+  }
   .project-card-btn,
   .project-card-link {
-    display: inline-flex; align-items: center; gap: 6px; min-height: 32px;
-    font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: var(--radius-ui);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 36px; min-width: 0; font-size: 0.78rem; font-weight: 600; line-height: 1.2;
+    padding: 5px 8px; border-radius: var(--radius-ui);
     border: 1px solid var(--border-grid); background: var(--bg-canvas);
-    color: var(--ink-primary); text-decoration: none;
+    color: var(--ink-primary); text-decoration: none; white-space: nowrap;
     transition: border-color 0.15s ease, color 0.15s ease;
   }
   .project-card-btn:hover,
@@ -221,11 +228,66 @@
     max-width: 520px; margin: 0.85rem auto 1.5rem; line-height: 1.55;
   }
   .not-found-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+  .not-found-actions .project-card-btn { white-space: normal; text-align: center; }
 
   /* Responsive Breakpoints */
+  @media (min-width: 760px) {
+    .explore-projects-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: auto auto 1fr auto;
+      align-items: stretch;
+    }
+    .explore-projects-grid .project-hub-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-row: span 4;
+      grid-template-rows: auto auto 1fr auto;
+      grid-template-rows: subgrid;
+      row-gap: 0.7rem;
+    }
+    .explore-projects-grid .project-hub-card-top { margin-bottom: 0; align-self: start; }
+    .explore-projects-grid .project-hub-title { margin-bottom: 0; align-self: start; }
+    .explore-projects-grid .project-hub-desc { margin-bottom: 0.35rem; flex-grow: 0; }
+    .explore-projects-grid .project-card-links { align-self: end; }
+  }
+
+  @media (min-width: 760px) and (max-width: 920px) {
+    .project-hub-card { padding: 1rem; }
+    .project-hub-card-top { gap: 6px; }
+    .project-card-links { gap: 0.35rem; }
+  }
+
+  @container card-top (inline-size < 250px) {
+    .subject-card-icon-wrap { width: 30px; height: 30px; border-radius: 7px; font-size: 0.88rem; }
+    .cmd-slug { font-size: max(11px, 0.6875rem); padding: 2px 7px; gap: 3px; }
+  }
+
+  @container card-actions (inline-size < 250px) {
+    .project-card-btn,
+    .project-card-link { padding: 5px 6px; gap: 4px; font-size: max(11px, 0.74rem); }
+  }
+
+  @container card-top (inline-size < 205px) {
+    .cmd-slug { padding: 2px 6px; letter-spacing: -0.015em; }
+  }
+
+  @container card-actions (inline-size < 205px) {
+    .project-card-btn,
+    .project-card-link { padding: 4px 5px; gap: 3px; font-size: max(11px, 0.72rem); }
+  }
+
   @media (max-width: 820px) {
     .how-steps-grid { grid-template-columns: 1fr; gap: 1.1rem; }
-    .explore-projects-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 679px) {
+    .project-card-btn,
+    .project-card-link { min-height: 44px; }
+  }
+
+  @media (pointer: coarse) {
+    .project-card-btn,
+    .project-card-link { min-height: 44px; }
   }
 
   @media (max-width: 640px) {

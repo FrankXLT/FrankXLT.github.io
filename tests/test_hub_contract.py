@@ -83,6 +83,10 @@ class HubContractTests(unittest.TestCase):
             "https://oaworkbench.org/",
             "mcp-adv-netutils",
             "10",
+            "760px",
+            "subgrid",
+            "2x2",
+            "Open Preview",
         ):
             self.assertIn(needle, wf, f"Missing '{needle}' in docs/WORKFLOWS.md")
 
@@ -133,8 +137,32 @@ class HubContractTests(unittest.TestCase):
                 'id="btnPillarSwitcher"',
                 'id="btnUserMenu"',
                 'id="userMenuPopover"',
+                "oaw-pop-badge--preview",
+                "Open Preview",
             ):
                 self.assertIn(needle, decoded, f"Missing '{needle}' in {page}")
+
+            pillar_match = re.search(
+                r'<div[^>]*\bid="pillarPopover"[^>]*>.*?</ul>',
+                raw,
+                re.DOTALL,
+            )
+            self.assertIsNotNone(pillar_match, f"Missing #pillarPopover list in {page}")
+            pillar_html = pillar_match.group(0) if pillar_match else ""
+            learn_badge_re = re.compile(
+                r'<a\b[^>]*href="https://learn\.oaworkbench\.org/"[^>]*>'
+                r"(?:(?!</a>).)*?"
+                r"Learn"
+                r"(?:(?!</a>).)*?"
+                r'<span class="oaw-pop-badge oaw-pop-badge--preview">Open Preview</span>'
+                r"(?:(?!</a>).)*?</a>",
+                re.DOTALL,
+            )
+            self.assertRegex(
+                pillar_html,
+                learn_badge_re,
+                f"Expected Open Preview badge on Learn row inside #pillarPopover in {page}",
+            )
 
             self.assertNotIn("oaw-swatch-group", raw, f"Exposed swatch dots should not appear in {page}")
 
@@ -173,7 +201,21 @@ class HubContractTests(unittest.TestCase):
         self.assertIn("height: 46px;", masthead_css)
         self.assertIn(".oaw-user-btn", masthead_css)
         self.assertIn(".oaw-theme-grid", masthead_css)
+        self.assertIn(".oaw-pop-badge--preview", masthead_css)
         self.assertEqual(masthead_css.count(":is(:popover-open, .\\:popover-open, .is-open)"), 3)
+
+        hub_css = _read("styles/projects-hub.css")
+        for needle in (
+            "@media (min-width: 760px)",
+            "repeat(3, minmax(0, 1fr))",
+            "grid-template-rows: auto auto 1fr auto;",
+            "grid-template-rows: subgrid;",
+            "grid-row: span 4;",
+            "grid-template-columns: repeat(2, minmax(0, 1fr));",
+            "@container card-top",
+            "@container card-actions",
+        ):
+            self.assertIn(needle, hub_css, f"Missing '{needle}' in styles/projects-hub.css")
 
         for js_rel in ("src/app.js", "src/catalog.js", "src/masthead.js", "src/hub.js"):
             js = _read(js_rel)
@@ -196,7 +238,12 @@ class HubContractTests(unittest.TestCase):
         self.assertIn("title: 'Research'", catalog_js)
         self.assertIn("href: 'https://oaworkbench.org/'", catalog_js)
         self.assertIn("href: 'https://learn.oaworkbench.org/'", catalog_js)
+        self.assertIn("status: 'preview'", catalog_js)
+        self.assertIn("badge: 'Open Preview'", catalog_js)
         self.assertRegex(catalog_js, r"soon:\s*true")
+
+        masthead_js = _read("src/masthead.js")
+        self.assertIn("oaw-pop-badge--preview", masthead_js)
 
     def test_robots_sitemap_and_indexing_hygiene(self) -> None:
         robots = _read("robots.txt")
