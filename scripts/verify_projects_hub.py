@@ -212,6 +212,11 @@ def _run_interactive_flows(driver: webdriver.Chrome, base_url: str, out_dir: Pat
     time.sleep(0.15)
     assert driver.find_element(By.ID, "copyBtnLabel").text == "Copied!"
 
+    driver.find_element(By.CSS_SELECTOR, '.hero-cmd-pill[data-project-slug="mcp-adv-netutils"]').click()
+    time.sleep(0.15)
+    net_cmd_txt = driver.find_element(By.ID, "quickstartCommandText").text
+    assert "mcp-adv-netutils" in net_cmd_txt and "--stdio" in net_cmd_txt
+
     # 3. Left [ All Projects v ] menu open (1440x900)
     driver.execute_script("window.scrollTo(0, 0);")
     time.sleep(0.15)
@@ -222,6 +227,7 @@ def _run_interactive_flows(driver: webdriver.Chrome, base_url: str, out_dir: Pat
     assert "All Projects" in ctx_pop_text
     assert "Antigravity Nexus" in ctx_pop_text
     assert "Quiet User Interface Skills" in ctx_pop_text
+    assert "Advanced Network Utilities" in ctx_pop_text
     assert "Front Door" not in ctx_pop_text
     assert driver.execute_script(
         "return Boolean(document.querySelector('#contextPopover a.oaw-pop-row.is-active .oaw-pop-check'));"
@@ -306,7 +312,7 @@ def _run_interactive_flows(driver: webdriver.Chrome, base_url: str, out_dir: Pat
     _set_vp(driver, 390, 844)
     _assert_layout_clean(driver, "no_js_mobile")
     assert "Tools Built for Calm Multi-Model Engineering" in driver.find_element(By.TAG_NAME, "h1").text
-    assert len(driver.find_elements(By.CSS_SELECTOR, ".project-hub-card")) == 2
+    assert len(driver.find_elements(By.CSS_SELECTOR, ".project-hub-card")) == 3
     driver.execute_cdp_cmd("Emulation.setScriptExecutionDisabled", {"value": False})
 
     return captures

@@ -71,6 +71,13 @@ export const PROJECT_DROPDOWN_ITEMS = [
     icon: 'fa-solid fa-palette',
     href: 'https://projects.oaworkbench.org/quiet-ui-skills/',
   },
+  {
+    id: 'mcp-adv-netutils',
+    title: 'Advanced Network Utilities',
+    desc: '33-tool diagnostics MCP server, saved destinations & ECharts Studio',
+    icon: 'fa-solid fa-network-wired',
+    href: 'https://projects.oaworkbench.org/mcp-adv-netutils/',
+  },
 ];
 
 export const PROJECTS = [
@@ -107,6 +114,23 @@ export const PROJECTS = [
       demo: 'https://projects.oaworkbench.org/quiet-ui-skills/demo/',
       docs: 'https://projects.oaworkbench.org/quiet-ui-skills/docs/',
       github: 'https://github.com/FrankXLT/quiet-ui-skills',
+    },
+  },
+  {
+    id: 'mcp-adv-netutils',
+    slug: 'mcp-adv-netutils',
+    title: 'Advanced Network Utilities',
+    icon: 'fa-solid fa-network-wired',
+    summary:
+      '33-tool pure-Go diagnostics MCP server (~41.5 MB / ~11.4 MB compressed Alpine image), saved destinations & 30d cron archive, and Apache ECharts Network Studio.',
+    quickstart: 'docker run -i --rm ghcr.io/frankxlt/mcp-adv-netutils:2.0.0 --stdio',
+    quickstartNote:
+      'Runs 33 MCP tools (including manage_saved_destinations) over stdio — core diagnostics and Three-Tier ASCII cards work immediately without secrets.',
+    urls: {
+      overview: 'https://projects.oaworkbench.org/mcp-adv-netutils/',
+      demo: 'https://projects.oaworkbench.org/mcp-adv-netutils/demo/',
+      docs: 'https://projects.oaworkbench.org/mcp-adv-netutils/docs/',
+      github: 'https://github.com/FrankXLT/mcp-adv-netutils',
     },
   },
 ];

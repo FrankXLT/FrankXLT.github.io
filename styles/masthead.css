@@ -62,7 +62,7 @@
     white-space: nowrap;
     min-width: 0;
   }
-  .oaw-pill-trigger { max-width: 220px; }
+  .oaw-pill-trigger { max-width: 320px; }
   #btnContextSwitcher { anchor-name: --oaw-context-anchor; }
   #btnUserMenu { anchor-name: --oaw-user-anchor; }
 
@@ -320,6 +320,10 @@
     @starting-style {
       [popover].oaw-popover:is(:popover-open, .\:popover-open, .is-open) { opacity: 0; transform: translateY(-4px); }
     }
+  }
+
+  @media (max-width: 679px) {
+    .oaw-pill-trigger { max-width: 168px; }
   }
 
   @media (max-width: 640px) {

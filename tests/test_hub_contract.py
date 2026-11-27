@@ -65,6 +65,7 @@ class HubContractTests(unittest.TestCase):
             "All Projects",
             "Antigravity Nexus",
             "Quiet User Interface Skills",
+            "Advanced Network Utilities",
             "Home",
             "Learn",
             "Projects",
@@ -105,6 +106,7 @@ class HubContractTests(unittest.TestCase):
                 "All Projects",
                 "Antigravity Nexus",
                 "Quiet User Interface Skills",
+                "Advanced Network Utilities",
                 "Home",
                 "Learn",
                 "Projects",
@@ -129,11 +131,14 @@ class HubContractTests(unittest.TestCase):
             "Tools Built for Calm Multi-Model Engineering",
             "> agy-nexus-mcp",
             "> quiet-ui-skills",
+            "> mcp-adv-netutils",
             "1 — Pick a Tool",
             "2 — Try the Browser Demo",
             "3 — Run in One Command",
             "Try the interactive dashboard and component gallery right in your browser with zero setup.",
             "Open-source developer tools you can run in one command or explore right in your browser.",
+            "https://projects.oaworkbench.org/mcp-adv-netutils/",
+            "https://github.com/FrankXLT/mcp-adv-netutils",
             "Overview",
             "Demo",
             "Docs",
@@ -169,6 +174,8 @@ class HubContractTests(unittest.TestCase):
         catalog_js = _read("src/catalog.js")
         self.assertIn("title: 'Antigravity Nexus'", catalog_js)
         self.assertIn("title: 'Quiet User Interface Skills'", catalog_js)
+        self.assertIn("title: 'Advanced Network Utilities'", catalog_js)
+        self.assertIn("slug: 'mcp-adv-netutils'", catalog_js)
         self.assertIn("title: 'Home'", catalog_js)
         self.assertIn("title: 'Learn'", catalog_js)
         self.assertIn("title: 'Projects'", catalog_js)
