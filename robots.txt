@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://projects.oaworkbench.org/sitemap.xml
+Sitemap: https://oaworkbench.org/sitemap.xml

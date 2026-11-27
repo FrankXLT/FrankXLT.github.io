@@ -11,6 +11,8 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +33,15 @@ VISUAL_CONTRACT_SCRIPT = Path(
     "/home/FrankXLT/.gemini/config/skills/visual-architecture-system/scripts/verify_visual_contract.py"
 )
 VENV_PY = Path("/home/FrankXLT/.local/share/gemini-web-automation/bin/python")
+EXPECTED_SITEMAP_URLS = (
+    "https://projects.oaworkbench.org/",
+    "https://projects.oaworkbench.org/agy-nexus-mcp/",
+    "https://projects.oaworkbench.org/agy-nexus-mcp/demo/",
+    "https://projects.oaworkbench.org/agy-nexus-mcp/docs/",
+    "https://projects.oaworkbench.org/quiet-ui-skills/",
+    "https://projects.oaworkbench.org/quiet-ui-skills/demo/",
+    "https://projects.oaworkbench.org/quiet-ui-skills/docs/",
+)
 
 
 class _PagesHandler(http.server.SimpleHTTPRequestHandler):
@@ -301,6 +312,77 @@ def _run_interactive_flows(driver: webdriver.Chrome, base_url: str, out_dir: Pat
     return captures
 
 
+def _assert_indexing_endpoints(base_url: str) -> None:
+    with urllib.request.urlopen(f"{base_url}/robots.txt", timeout=5) as resp:
+        assert resp.status == 200, f"Expected 200 for robots.txt, got {resp.status}"
+        robots = resp.read().decode("utf-8")
+    for required in (
+        "User-agent: *",
+        "Allow: /",
+        "Sitemap: https://projects.oaworkbench.org/sitemap.xml",
+        "Sitemap: https://oaworkbench.org/sitemap.xml",
+    ):
+        assert required in robots, f"Missing '{required}' in robots.txt"
+    assert "Disallow: /" not in robots, "Unexpected Disallow: / in robots.txt"
+
+    with urllib.request.urlopen(f"{base_url}/sitemap.xml", timeout=5) as resp:
+        assert resp.status == 200, f"Expected 200 for sitemap.xml, got {resp.status}"
+        sitemap_raw = resp.read().decode("utf-8")
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    root = ET.fromstring(sitemap_raw)
+    assert root.tag == f"{ns}urlset", f"Unexpected sitemap root tag: {root.tag}"
+    locs = [(el.text or "").strip() for el in root.findall(f"{ns}url/{ns}loc")]
+    assert locs == list(EXPECTED_SITEMAP_URLS), f"Unexpected sitemap <loc> entries: {locs}"
+
+
+def _verify_indexing_and_responsive_layouts(
+    driver: webdriver.Chrome, base_url: str, out_dir: Path
+) -> list[dict[str, Any]]:
+    captures: list[dict[str, Any]] = []
+
+    def check_vp(w: int, h: int, label: str, capture_name: str | None = None, full_page: bool = False) -> None:
+        _set_vp(driver, w, h)
+        _assert_layout_clean(driver, label)
+        if capture_name:
+            path = out_dir / capture_name
+            size = _capture_png(driver, path, full_page=full_page)
+            captures.append({"file": str(path), "viewport": f"{w}x{h}", "size": list(size)})
+
+    driver.get(f"{base_url}/")
+    time.sleep(0.25)
+    canonical = driver.execute_script("return document.querySelector('link[rel=\"canonical\"]')?.href || '';")
+    assert canonical == "https://projects.oaworkbench.org/", f"Unexpected canonical: {canonical}"
+    assert driver.execute_script("return document.documentElement.dataset.theme") == "white"
+
+    for w, h in ((390, 844), (860, 900), (900, 1000), (1440, 900)):
+        cap = "projects_home_tablet_860x900.png" if (w, h) == (860, 900) else None
+        check_vp(w, h, f"white_{w}x{h}", cap, full_page=(w == 860))
+
+    driver.execute_script(
+        "localStorage.setItem('oaw_theme_v99', 'dark');"
+        "document.documentElement.dataset.theme = 'dark';"
+        "document.querySelector('meta[name=\"color-scheme\"]').content = 'dark';"
+    )
+    time.sleep(0.12)
+    assert driver.execute_script("return document.documentElement.dataset.theme") == "dark"
+    assert driver.execute_script("return document.querySelector('meta[name=\"color-scheme\"]').content") == "dark"
+    for w, h in ((390, 844), (860, 900), (900, 1000), (1440, 900)):
+        cap = {390: "projects_home_dark_390x844.png", 860: "projects_home_dark_860x900.png"}.get(w)
+        check_vp(w, h, f"dark_{w}x{h}", cap, full_page=bool(cap))
+    driver.execute_script("localStorage.setItem('oaw_theme_v99', 'white');")
+
+    driver.get(f"{base_url}/missing/subpath/check")
+    time.sleep(0.25)
+    robots_meta = driver.execute_script("return document.querySelector('meta[name=\"robots\"]')?.content || '';")
+    assert "noindex" in robots_meta.lower(), f"Expected noindex on 404 page, got {robots_meta!r}"
+    assert driver.execute_script("return !document.querySelector('link[rel=\"canonical\"]');")
+    for w, h in ((390, 844), (860, 900), (1440, 900)):
+        check_vp(w, h, f"404_{w}x{h}")
+
+    _assert_no_severe_console(driver, "indexing_and_viewports", allow_404=True)
+    return captures
+
+
 def main() -> int:
     out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_ARTIFACT_DIR
     py_exe = str(VENV_PY) if VENV_PY.is_file() else sys.executable
@@ -317,7 +399,7 @@ def main() -> int:
             "--strict-drift",
             "--allow-showcase-chrome",
         ],
-        check=True,
+        check=True, timeout=60,
     )
 
     handler = functools.partial(_PagesHandler, directory=str(ROOT))
@@ -327,6 +409,7 @@ def main() -> int:
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         base_url = f"http://127.0.0.1:{port}"
         try:
+            _assert_indexing_endpoints(base_url)
             # Run Quiet UI live CDP audit across 390px, 820px, 1440px
             subprocess.run(
                 [
@@ -339,7 +422,21 @@ def main() -> int:
                     str(ROOT / ".quiet-ui.md"),
                     "--allow-showcase-chrome",
                 ],
-                check=True,
+                check=True, timeout=60,
+            )
+            # Run Visual Architecture System DOM geometry contract gate across responsive viewports
+            subprocess.run(
+                [
+                    py_exe,
+                    str(VISUAL_CONTRACT_SCRIPT),
+                    "--url",
+                    f"{base_url}/",
+                    "--viewports",
+                    "390x844,860x900,900x1000,1440x900",
+                    "--capture-mode",
+                    "audit_only",
+                ],
+                check=True, timeout=60,
             )
             # Run Visual Architecture System DOM geometry contract gate + paired 1904x971 capture
             subprocess.run(
@@ -355,12 +452,13 @@ def main() -> int:
                     "--prefix",
                     "projects_hub",
                 ],
-                check=True,
+                check=True, timeout=60,
             )
             with tempfile.TemporaryDirectory(prefix="oaw_proj_prof_") as prof:
                 driver = _make_driver(prof)
                 try:
                     captures = _run_interactive_flows(driver, base_url, out_dir)
+                    captures.extend(_verify_indexing_and_responsive_layouts(driver, base_url, out_dir))
                 finally:
                     driver.quit()
         finally:

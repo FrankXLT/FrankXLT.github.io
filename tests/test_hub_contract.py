@@ -4,6 +4,7 @@ from __future__ import annotations
 import html
 import re
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,6 +22,8 @@ class HubContractTests(unittest.TestCase):
         "404.html",
         "CNAME",
         ".nojekyll",
+        "robots.txt",
+        "sitemap.xml",
         "README.md",
         "docs/WORKFLOWS.md",
         "assets/icon.svg",
@@ -171,6 +174,54 @@ class HubContractTests(unittest.TestCase):
         self.assertIn("title: 'Projects'", catalog_js)
         self.assertIn("title: 'Research'", catalog_js)
         self.assertRegex(catalog_js, r"soon:\s*true")
+
+    def test_robots_sitemap_and_indexing_hygiene(self) -> None:
+        robots = _read("robots.txt")
+        self.assertIn("User-agent: *", robots)
+        self.assertIn("Allow: /", robots)
+        self.assertNotIn("Disallow: /", robots)
+        self.assertIn("Sitemap: https://projects.oaworkbench.org/sitemap.xml", robots)
+        self.assertIn("Sitemap: https://oaworkbench.org/sitemap.xml", robots)
+
+        sitemap_raw = _read("sitemap.xml")
+        self.assertNotIn("mcp-adv-netutils", sitemap_raw)
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        root = ET.fromstring(sitemap_raw)
+        self.assertEqual(root.tag, f"{ns}urlset")
+        self.assertEqual(len(list(root)), 7)
+
+        expected_locs = [
+            "https://projects.oaworkbench.org/",
+            "https://projects.oaworkbench.org/agy-nexus-mcp/",
+            "https://projects.oaworkbench.org/agy-nexus-mcp/demo/",
+            "https://projects.oaworkbench.org/agy-nexus-mcp/docs/",
+            "https://projects.oaworkbench.org/quiet-ui-skills/",
+            "https://projects.oaworkbench.org/quiet-ui-skills/demo/",
+            "https://projects.oaworkbench.org/quiet-ui-skills/docs/",
+        ]
+        locs: list[str] = []
+        for url_el in root.findall(f"{ns}url"):
+            loc_el = url_el.find(f"{ns}loc")
+            lastmod_el = url_el.find(f"{ns}lastmod")
+            self.assertIsNotNone(loc_el)
+            self.assertIsNotNone(lastmod_el)
+            loc_text = (loc_el.text or "").strip() if loc_el is not None else ""
+            lastmod_text = (lastmod_el.text or "").strip() if lastmod_el is not None else ""
+            self.assertRegex(lastmod_text, r"^\d{4}-\d{2}-\d{2}$")
+            locs.append(loc_text)
+
+        self.assertEqual(len(locs), 7)
+        self.assertEqual(len(set(locs)), 7)
+        self.assertEqual(locs, expected_locs)
+
+        index_html = _read("index.html")
+        self.assertIn('<link rel="canonical" href="https://projects.oaworkbench.org/" />', index_html)
+        self.assertEqual(len(re.findall(r'<link\b[^>]*rel=["\']canonical["\']', index_html, re.I)), 1)
+
+        not_found_html = _read("404.html")
+        self.assertIn('<meta name="robots" content="noindex" />', not_found_html)
+        self.assertNotIn('rel="canonical"', not_found_html)
+        self.assertNotRegex(not_found_html, r'rel=["\']canonical["\']')
 
 
 if __name__ == "__main__":

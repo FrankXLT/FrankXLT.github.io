@@ -35,3 +35,11 @@
   1. `404.html` renders the identical `46px` top bar (`OAW Projects`, `[ All Projects ▾ ]`, `⊞`, `@FrankXLT ▾`) and footer (`Home`, `Learn`, `GitHub @FrankXLT`) using root-relative `/styles/...`, `/src/...`, and `/assets/...` paths so nested missing paths recover without broken assets.
   2. Recovery actions guide visitors back to `All Projects`, `Antigravity Nexus`, `Quiet User Interface Skills`, or `Home`.
   3. Zero `<hr>` horizontal dividers, zero `!important` rules in stylesheets, `>= 11px` font floor, and no preview scaffolding or insider jargon anywhere in visible text.
+
+---
+
+## Crawler & Indexing Hygiene
+
+- **`robots.txt`**: Declares `Allow: /` alongside `Sitemap:` directives for `https://projects.oaworkbench.org/sitemap.xml` and `https://oaworkbench.org/sitemap.xml`.
+- **`sitemap.xml`**: Lists the 7 live `200` routes: `/` plus the trailing-slash `Overview`, `Demo`, and `Docs` URLs for `Antigravity Nexus` and `Quiet User Interface Skills`.
+- **Canonical & Noindex Metadata**: Homepage `index.html` declares `<link rel="canonical" href="https://projects.oaworkbench.org/" />`, while `404.html` includes `<meta name="robots" content="noindex" />` without a canonical tag.
