@@ -4,13 +4,21 @@
  */
 
 export const LOCAL_MANIFEST_URL = '/search-index.json';
+export const SUBPROJECT_MANIFEST_URLS = Object.freeze([
+  '/agy-nexus-mcp/search-index.json',
+  '/quiet-ui-skills/search-index.json',
+  '/mcp-adv-netutils/search-index.json',
+]);
 export const REMOTE_MANIFEST_URLS = Object.freeze([
   'https://oaworkbench.org/search-index.json',
   'https://learn.oaworkbench.org/search-index.json',
   'https://research.oaworkbench.org/search-index.json',
 ]);
+export const MAX_VISIBLE_RESULTS = 40;
 
 const REMOTE_TIMEOUT_MS = 2500;
+const REMOTE_SUMMARY_LIMIT = 4;
+const SUMMARY_CATEGORY_ORDER = Object.freeze(['overview', 'hub', 'directory', 'guide', 'study']);
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FALLBACK_ORIGIN = 'https://projects.oaworkbench.org';
 const PILLAR_PATHS = Object.freeze({
@@ -26,20 +34,36 @@ const asText = (v) => (typeof v === 'string' ? v.trim() : '');
 const asId = (v) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
 const getBaseOrigin = () =>
   typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null' ? window.location.origin : FALLBACK_ORIGIN;
+const normalizeSourceKind = (v) => {
+  const kind = asText(v).toLowerCase();
+  return kind === 'subproject' || kind === 'remote' ? kind : 'local';
+};
+const isAllowedOriginUrl = (parsed) => parsed.protocol === 'https:' || parsed.origin === getBaseOrigin();
 
 function resolveEntryUrl(rawUrl, baseOrigin = '') {
   const trimmed = asText(rawUrl);
-  if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/\\')) return '';
+  if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/\\') || trimmed.startsWith('\\')) return '';
   if (trimmed.startsWith('/')) {
     try {
-      const origin = baseOrigin ? new URL(baseOrigin).origin : FALLBACK_ORIGIN;
+      const origin = baseOrigin ? new URL(baseOrigin, getBaseOrigin()).origin : FALLBACK_ORIGIN;
       const parsed = new URL(trimmed, origin);
-      if (parsed.origin !== origin) return '';
+      if (parsed.origin !== origin || !isAllowedOriginUrl(parsed)) return '';
       return baseOrigin ? parsed.href : `${parsed.pathname}${parsed.search}${parsed.hash}`;
     } catch { return ''; }
   }
-  if (!/^https:\/\//i.test(trimmed)) return '';
-  try { return new URL(trimmed).protocol === 'https:' ? trimmed : ''; } catch { return ''; }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      return isAllowedOriginUrl(parsed) ? (parsed.protocol === 'https:' ? trimmed : parsed.href) : '';
+    } catch { return ''; }
+  }
+  if (!baseOrigin || /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)) return '';
+  try {
+    const base = new URL(baseOrigin, getBaseOrigin());
+    if (!isAllowedOriginUrl(base)) return '';
+    const parsed = new URL(trimmed, base);
+    return parsed.origin === base.origin && isAllowedOriginUrl(parsed) ? parsed.href : '';
+  } catch { return ''; }
 }
 
 const isSafeSearchUrl = (rawUrl) => Boolean(resolveEntryUrl(rawUrl));
@@ -63,41 +87,47 @@ export function normalizeUrlKey(rawUrl) {
   } catch { return ''; }
 }
 
-function dedupeKeywords(rawKeywords) {
+function dedupeKeywords(rawKeywords, extra = []) {
   const list = Array.isArray(rawKeywords) ? rawKeywords : typeof rawKeywords === 'string' ? rawKeywords.split(',') : [];
   const seen = new Map();
-  for (const item of list) {
+  for (const item of [...list, ...extra]) {
     const kw = asText(item);
     if (kw && !seen.has(kw.toLowerCase())) seen.set(kw.toLowerCase(), kw);
   }
   return Array.from(seen.values());
 }
 
-export function normalizeSearchEntry(rawEntry, fallbackPillar = '', baseOrigin = '') {
+export function normalizeSearchEntry(rawEntry, fallbackPillar = '', baseOrigin = '', sourceKind = 'local') {
   if (!rawEntry || typeof rawEntry !== 'object') return null;
   const title = asText(rawEntry.title) || asText(rawEntry.name);
-  const url = resolveEntryUrl(asText(rawEntry.url) || asText(rawEntry.href), baseOrigin);
+  const url = resolveEntryUrl(asText(rawEntry.url) || asText(rawEntry.href) || asText(rawEntry.path), baseOrigin);
   if (!title || !url) return null;
   const pillar = (asText(rawEntry.pillar) || asText(fallbackPillar) || inferPillarFromUrl(url) || 'projects').toLowerCase();
-  const category = asText(rawEntry.category) || asText(rawEntry.kind) || asText(rawEntry.type);
+  const category = asText(rawEntry.category) || asText(rawEntry.section) || asText(rawEntry.kind) || asText(rawEntry.type);
   const summary = asText(rawEntry.summary) || asText(rawEntry.description) || asText(rawEntry.excerpt);
-  return { id: asId(rawEntry.id), pillar, title, category, summary, keywords: dedupeKeywords(rawEntry.keywords), url };
+  const project = asText(rawEntry.project);
+  return {
+    id: asId(rawEntry.id), pillar, title, category, summary, url,
+    keywords: dedupeKeywords(rawEntry.keywords, project ? [project] : []),
+    sourceKind: normalizeSourceKind(asText(rawEntry.sourceKind) || sourceKind),
+  };
 }
 
-function extractPayloadEntries(payload, defaultPillar = '', baseOrigin = '') {
-  if (Array.isArray(payload)) return payload.map((item) => normalizeSearchEntry(item, defaultPillar, baseOrigin)).filter(Boolean);
+function extractPayloadEntries(payload, defaultPillar = '', baseOrigin = '', sourceKind = 'local') {
+  if (Array.isArray(payload)) return payload.map((item) => normalizeSearchEntry(item, defaultPillar, baseOrigin, sourceKind)).filter(Boolean);
   if (payload && typeof payload === 'object') {
     const rawList = Array.isArray(payload.entries) ? payload.entries : Array.isArray(payload.items) ? payload.items : null;
     if (rawList) {
       const pillar = (asText(payload.pillar) || asText(defaultPillar)).toLowerCase();
-      const origin = asText(baseOrigin) || asText(payload.baseOrigin);
-      return rawList.map((item) => normalizeSearchEntry(item, pillar, origin)).filter(Boolean);
+      const origin = asText(baseOrigin) || asText(payload.baseOrigin) || asText(payload.site_url);
+      const kind = normalizeSourceKind(asText(payload.sourceKind) || sourceKind);
+      return rawList.map((item) => normalizeSearchEntry(item, pillar, origin, kind)).filter(Boolean);
     }
   }
   return [];
 }
 
-export function mergeSearchManifests(localEntries, remotePayloads = []) {
+export function mergeSearchManifests(localEntries, remoteOrSubprojectPayloads = []) {
   const byUrl = new Map();
   const ingest = (entries) => {
     for (const entry of entries) {
@@ -108,8 +138,11 @@ export function mergeSearchManifests(localEntries, remotePayloads = []) {
       else if (entry.keywords.length) existing.keywords = dedupeKeywords([...existing.keywords, ...entry.keywords]);
     }
   };
-  ingest(extractPayloadEntries(localEntries, 'projects'));
-  for (const payload of Array.isArray(remotePayloads) ? remotePayloads : []) ingest(extractPayloadEntries(payload));
+  ingest(extractPayloadEntries(localEntries, 'projects', '', 'local'));
+  for (const payload of Array.isArray(remoteOrSubprojectPayloads) ? remoteOrSubprojectPayloads : []) {
+    const kind = payload && typeof payload === 'object' && !Array.isArray(payload) ? asText(payload.sourceKind) || 'remote' : 'remote';
+    ingest(extractPayloadEntries(payload, '', '', kind));
+  }
   return Array.from(byUrl.values());
 }
 
@@ -124,20 +157,56 @@ function scoreEntry(entry, tokens, fullQuery) {
   return score;
 }
 
-export function filterSearchEntries(entries, query = '', scope = 'projects') {
-  if (!Array.isArray(entries)) return [];
+function dedupeEntriesByUrl(entries) {
+  const seen = new Set(), out = [];
+  for (const entry of entries) {
+    const key = normalizeUrlKey(entry?.url);
+    if (key) { if (seen.has(key)) continue; seen.add(key); }
+    out.push(entry);
+  }
+  return out;
+}
+
+function selectCuratedRemoteEntries(remoteEntries) {
+  const buckets = new Map();
+  for (const entry of remoteEntries) {
+    const pillar = asText(entry?.pillar).toLowerCase() || inferPillarFromUrl(entry?.url) || 'remote';
+    if (!buckets.has(pillar)) buckets.set(pillar, []);
+    buckets.get(pillar).push(entry);
+  }
+  const rank = (e) => {
+    const cat = asText(e?.category).toLowerCase();
+    const idx = SUMMARY_CATEGORY_ORDER.findIndex((c) => cat === c || cat.includes(c));
+    return idx === -1 ? 99 : idx;
+  };
+  return Array.from(buckets.values()).flatMap((list) => [...list].sort((a, b) => rank(a) - rank(b)).slice(0, REMOTE_SUMMARY_LIMIT));
+}
+
+export function searchEntriesWithTotal(entries, query = '', scope = 'projects') {
+  if (!Array.isArray(entries)) return { items: [], totalCount: 0 };
+  const fullQuery = asText(query).toLowerCase(), tokens = fullQuery ? fullQuery.split(/\s+/).filter(Boolean) : [];
+  if (!tokens.length) {
+    const nonSub = entries.filter((item) => normalizeSourceKind(item?.sourceKind) !== 'subproject');
+    const curated = scope === 'all'
+      ? [...nonSub.filter((i) => normalizeSourceKind(i?.sourceKind) === 'local'), ...selectCuratedRemoteEntries(nonSub.filter((i) => normalizeSourceKind(i?.sourceKind) === 'remote'))]
+      : nonSub.filter((i) => normalizeSourceKind(i?.sourceKind) === 'local' && asText(i?.pillar).toLowerCase() === 'projects');
+    const deduped = dedupeEntriesByUrl(curated);
+    return { items: deduped.slice(0, MAX_VISIBLE_RESULTS), totalCount: deduped.length };
+  }
   const scoped = scope === 'all' ? entries : entries.filter((item) => asText(item?.pillar).toLowerCase() === 'projects');
-  const fullQuery = asText(query).toLowerCase();
-  const tokens = fullQuery ? fullQuery.split(/\s+/).filter(Boolean) : [];
-  if (!tokens.length) return scoped;
   const ranked = [];
   for (const entry of scoped) {
-    const norm = entry && typeof entry.title === 'string' && typeof entry.pillar === 'string' && typeof entry.category === 'string' && typeof entry.summary === 'string' && typeof entry.url === 'string' && Array.isArray(entry.keywords) ? entry : normalizeSearchEntry(entry);
+    const isNorm = entry && typeof entry.title === 'string' && typeof entry.pillar === 'string' && typeof entry.category === 'string' && typeof entry.summary === 'string' && typeof entry.url === 'string' && Array.isArray(entry.keywords);
+    const norm = isNorm ? entry : normalizeSearchEntry(entry);
     const score = norm ? scoreEntry(norm, tokens, fullQuery) : -1;
-    if (score >= 0) ranked.push({ entry, score });
+    if (score >= 0) ranked.push({ entry, score, isLocal: normalizeSourceKind(norm.sourceKind) === 'local' ? 1 : 0 });
   }
-  return ranked.sort((a, b) => b.score - a.score).map((item) => item.entry);
+  ranked.sort((a, b) => (b.score !== a.score ? b.score - a.score : b.isLocal - a.isLocal));
+  const deduped = dedupeEntriesByUrl(ranked.map((item) => item.entry));
+  return { items: deduped.slice(0, MAX_VISIBLE_RESULTS), totalCount: deduped.length };
 }
+
+export const filterSearchEntries = (entries, query = '', scope = 'projects') => searchEntriesWithTotal(entries, query, scope).items;
 
 function createEl(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -201,18 +270,45 @@ async function fetchJsonWithTimeout(url, timeoutMs) {
   } finally { if (timer !== null) globalThis.clearTimeout(timer); }
 }
 
-function createManifestStore() {
+function createManifestStore(onSubprojectsReady) {
   let localEntries = null, localPromise = null, localError = false;
+  let subprojectPayloads = null, subprojectPromise = null;
   let remotePayloads = null, remotePromise = null, remoteAllFailed = false;
+  const getEntriesForScope = (scope) => {
+    const local = localEntries || [], subs = subprojectPayloads || [];
+    return scope === 'all' ? mergeSearchManifests(local, [...subs, ...(remotePayloads || [])]) : mergeSearchManifests(local, subs);
+  };
   const ensureLocal = () => (localPromise ??= fetchJsonWithTimeout(LOCAL_MANIFEST_URL, REMOTE_TIMEOUT_MS)
     .then((p) => { localError = false; localEntries = mergeSearchManifests(p, []); return localEntries; })
     .catch(() => { localPromise = null; localEntries = null; localError = true; return []; }));
+  const ensureSubprojects = () => {
+    if (subprojectPayloads) return Promise.resolve(subprojectPayloads);
+    if (!subprojectPromise) {
+      subprojectPromise = Promise.allSettled(
+        SUBPROJECT_MANIFEST_URLS.map((url) =>
+          fetchJsonWithTimeout(url, REMOTE_TIMEOUT_MS).then((p) => {
+            const resolved = new URL(url, getBaseOrigin()).href;
+            if (Array.isArray(p)) return { pillar: 'projects', sourceKind: 'subproject', baseOrigin: resolved, entries: p };
+            return p && typeof p === 'object'
+              ? { ...p, pillar: asText(p.pillar) || 'projects', sourceKind: 'subproject', baseOrigin: asText(p.baseOrigin) || asText(p.site_url) || resolved }
+              : null;
+          })),
+      ).then((settled) => {
+        const payloads = settled.filter((r) => r.status === 'fulfilled' && r.value).map((r) => r.value);
+        if (payloads.length === 0) { subprojectPromise = null; subprojectPayloads = null; return []; }
+        subprojectPayloads = payloads;
+        onSubprojectsReady?.();
+        return subprojectPayloads;
+      }).catch(() => { subprojectPromise = null; subprojectPayloads = null; return []; });
+    }
+    return subprojectPromise;
+  };
   const ensureRemote = () => (remotePromise ??= Promise.allSettled(
     REMOTE_MANIFEST_URLS.map((url) =>
       fetchJsonWithTimeout(url, REMOTE_TIMEOUT_MS).then((p) => {
         const baseOrigin = new URL(url).origin, pillar = inferPillarFromUrl(url);
-        if (Array.isArray(p)) return { pillar, baseOrigin, entries: p };
-        return p && typeof p === 'object' ? { ...p, pillar: asText(p.pillar) || pillar, baseOrigin } : null;
+        if (Array.isArray(p)) return { pillar, sourceKind: 'remote', baseOrigin, entries: p };
+        return p && typeof p === 'object' ? { ...p, pillar: asText(p.pillar) || pillar, sourceKind: 'remote', baseOrigin } : null;
       })),
   ).then((settled) => {
     const payloads = settled.filter((r) => r.status === 'fulfilled' && r.value).map((r) => r.value);
@@ -222,13 +318,18 @@ function createManifestStore() {
   return {
     async loadScope(scope) {
       try {
-        if (scope !== 'all') return { entries: await ensureLocal(), failed: localError };
-        const [local, remote] = await Promise.all([ensureLocal(), ensureRemote()]);
-        return { entries: mergeSearchManifests(local, remote), failed: localError && remoteAllFailed };
+        void ensureSubprojects();
+        if (scope !== 'all') {
+          await ensureLocal();
+          return { entries: getEntriesForScope('projects'), failed: localError };
+        }
+        await Promise.all([ensureLocal(), ensureRemote()]);
+        return { entries: getEntriesForScope('all'), failed: localError && remoteAllFailed };
       } catch {
         return { entries: [], failed: true };
       }
     },
+    getEntriesForScope,
     hasScopeCached: (scope) => (scope === 'all' ? Boolean(localEntries && remotePayloads) : Boolean(localEntries)),
   };
 }
@@ -267,7 +368,7 @@ function renderSearchState(els, state) {
     if (emptyEl) emptyEl.hidden = true;
     return;
   }
-  const matches = filterSearchEntries(state.entries, state.query, state.scope);
+  const { items: matches, totalCount } = searchEntriesWithTotal(state.entries, state.query, state.scope);
   if (!matches.length) {
     state.selectedIndex = -1;
     resultsEl.replaceChildren(); resultsEl.hidden = true;
@@ -281,7 +382,13 @@ function renderSearchState(els, state) {
   if (emptyEl) emptyEl.hidden = true;
   resultsEl.hidden = false;
   resultsEl.replaceChildren(...matches.map((entry, idx) => buildResultItem(entry, idx === state.selectedIndex)));
-  if (statusEl) statusEl.textContent = trimmed ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}` : `${matches.length} ${scopeLabel} ${matches.length === 1 ? 'entry' : 'entries'}`;
+  if (statusEl) {
+    statusEl.textContent = totalCount > matches.length
+      ? `Showing ${matches.length} of ${totalCount} results`
+      : trimmed
+        ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`
+        : `${matches.length} ${scopeLabel} ${matches.length === 1 ? 'entry' : 'entries'}`;
+  }
 }
 
 function bindSearchEvents(els, state, actions) {
@@ -332,7 +439,12 @@ export function initSearch({ onBeforeOpen } = {}) {
     emptyMsgEl: byId('oawSearchEmptyMsg'), expandBtn: byId('oawSearchExpandBtn'), resetBtn: byId('oawSearchResetBtn'),
     scopeBtns: Array.from(dialog.querySelectorAll('[data-search-scope]')),
   };
-  const store = createManifestStore(), state = { scope: 'projects', query: '', selectedIndex: 0, loading: false, failed: false, entries: [] };
+  const state = { scope: 'projects', query: '', selectedIndex: 0, loading: false, failed: false, entries: [] };
+  const store = createManifestStore(() => {
+    if (state.loading) return;
+    state.entries = store.getEntriesForScope(state.scope);
+    if (dialog.open && state.query.trim()) render();
+  });
   let scopeToken = 0;
   const syncScopeUi = () => {
     inputEl.placeholder = state.scope === 'all' ? 'Search All OAW...' : 'Search Projects...';

@@ -2,7 +2,9 @@
 """DOM geometry, responsive grid, console, and badge assertions for OAW Projects Hub."""
 from __future__ import annotations
 
+import json
 import time
+from pathlib import Path
 from typing import Any
 
 from selenium import webdriver
@@ -41,14 +43,22 @@ def assert_layout_clean(driver: webdriver.Chrome, label: str) -> None:
         assert pb["top"] >= 0 and pb["bottom"] <= pb["vh"] + 0.5, f"[{label}] Popover #{pb['id']} clipped vertically: {pb}"
 
 
-def assert_no_severe_console(driver: webdriver.Chrome, label: str, allow_404: bool = False) -> None:
-    """Assert no SEVERE browser console messages exist (optionally allowing expected 404 test route)."""
+def assert_no_severe_console(
+    driver: webdriver.Chrome,
+    label: str,
+    allow_404: bool = False,
+    allowed_404_paths: tuple[str, ...] | list[str] = (),
+) -> None:
+    """Assert no SEVERE browser console messages exist (optionally allowing expected 404 routes)."""
     bad = []
     for entry in driver.get_log("browser"):
         if str(entry.get("level", "")).upper() != "SEVERE":
             continue
         msg = str(entry.get("message", ""))
-        if allow_404 and "/missing/subpath/check" in msg and ("404 (File not found)" in msg or "404 (Not Found)" in msg):
+        is_404 = "404 (File not found)" in msg or "404 (Not Found)" in msg
+        if is_404 and allow_404 and "/missing/subpath/check" in msg:
+            continue
+        if is_404 and allowed_404_paths and any(path in msg for path in allowed_404_paths):
             continue
         bad.append(msg)
     assert not bad, f"[{label}] SEVERE console errors: {bad}"
@@ -106,8 +116,19 @@ def _collect_explore_grid_metrics(driver: webdriver.Chrome) -> dict[str, Any]:
             text: (el.textContent || '').trim(),
           };
         };
+        const countDescLines = (el) => {
+          if (!el) return 0;
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const tops = new Set();
+          for (const rect of range.getClientRects()) {
+            if (rect.width > 0 && rect.height > 0) tops.add(Math.round(rect.top));
+          }
+          return tops.size;
+        };
         const cards = [...grid.querySelectorAll('.project-hub-card')].filter(vis).map((c) => {
           const cr = box(c);
+          const descEl = c.querySelector('.project-hub-desc');
           return {
             ...cr,
             gridTemplateRows: getComputedStyle(c).gridTemplateRows,
@@ -115,7 +136,8 @@ def _collect_explore_grid_metrics(driver: webdriver.Chrome) -> dict[str, Any]:
             icon: box(c.querySelector('.subject-card-icon-wrap')),
             slug: box(c.querySelector('.cmd-slug')),
             title: box(c.querySelector('.project-hub-title')),
-            desc: box(c.querySelector('.project-hub-desc')),
+            desc: box(descEl),
+            descLines: countDescLines(descEl),
             links: box(c.querySelector('.project-card-links')),
             btns: [...c.querySelectorAll('.project-card-links a.project-card-btn')].filter(vis).map(box),
           };
@@ -141,6 +163,8 @@ def _assert_card_buttons(card: dict[str, Any], vw: int, label: str, idx: int) ->
         assert b["right"] <= card["right"] + 0.5, f"[{label}] Card {idx} btn '{b['text']}' overflowed card right"
         assert b["scrollWidth"] <= b["clientWidth"] + 1, f"[{label}] Card {idx} btn '{b['text']}' text overflow"
         assert b["height"] <= max_h, f"[{label}] Card {idx} btn '{b['text']}' height {b['height']} > {max_h}"
+        if vw <= 679:
+            assert b["height"] >= 44, f"[{label}] Card {idx} btn '{b['text']}' height {b['height']} < 44"
 
 
 def assert_explore_grid_and_buttons(driver: webdriver.Chrome, label: str, vw: int) -> None:
@@ -175,6 +199,8 @@ def assert_explore_grid_and_buttons(driver: webdriver.Chrome, label: str, vw: in
             assert slug["right"] <= c["right"] - 8, f"[{label}] Card {idx} .cmd-slug clipped right"
             assert slug["scrollWidth"] <= slug["clientWidth"] + 1, f"[{label}] Card {idx} .cmd-slug overflow"
             assert slug["height"] <= 32, f"[{label}] Card {idx} .cmd-slug wrapped (>32px): {slug['height']}"
+            if vw >= 1400:
+                assert c["descLines"] == 4, f"[{label}] Card {idx} expected 4-line description at {vw}px, got {c['descLines']}"
     else:
         grid_w = data["gridWidth"]
         for i, c in enumerate(cards):
@@ -299,4 +325,100 @@ def assert_search_trigger_responsive(driver: webdriver.Chrome, label: str, vw: i
         assert round(lbl["width"]) == 0 and round(kbd["width"]) == 0, (
             f"[{label}] Expected search label/kbd collapsed at {vw}px, got lbl={lbl} kbd={kbd}"
         )
+
+
+def assert_above_fold_cards(driver: webdriver.Chrome, label: str, vw: int, vh: int) -> None:
+    """Verify #exploreHeading and .explore-projects-grid cards sit above the fold."""
+    res = driver.execute_script(
+        r"""
+        const h = document.getElementById('exploreHeading');
+        const hr = h ? h.getBoundingClientRect() : null;
+        const cards = [...document.querySelectorAll('.explore-projects-grid .project-hub-card')].map((c) => {
+          const r = c.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom };
+        });
+        return { heading: hr ? { top: hr.top, bottom: hr.bottom } : null, cards };
+        """
+    )
+    heading, cards = res.get("heading"), res.get("cards") or []
+    assert heading is not None, f"[{label}] Missing #exploreHeading"
+    assert len(cards) == 3, f"[{label}] Expected 3 .project-hub-card items, got {len(cards)}"
+    if vw >= 860:
+        assert heading["top"] >= 46, f"[{label}] #exploreHeading top {heading['top']} < 46"
+        assert all(c["bottom"] <= vh + 1 for c in cards), f"[{label}] Cards extend below {vh}px fold: {cards}"
+    elif vw <= 640:
+        assert heading["bottom"] <= vh, f"[{label}] Mobile #exploreHeading bottom {heading['bottom']} > {vh}"
+        assert cards[0]["top"] < vh - 60, f"[{label}] Mobile card 1 top {cards[0]['top']} >= {vh - 60}"
+
+
+def assert_tool_highlight(driver: webdriver.Chrome, label: str, expected_slug: str | None = None) -> None:
+    """Verify .project-hub-card.is-selected count, data-project-slug, and [46, innerHeight] intersection."""
+    res = driver.execute_script(
+        r"""
+        const vh = window.innerHeight;
+        const selected = [...document.querySelectorAll('.project-hub-card.is-selected')].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { slug: el.dataset.projectSlug || '', top: r.top, bottom: r.bottom };
+        });
+        return { vh, selected };
+        """
+    )
+    selected = res["selected"]
+    if expected_slug is None:
+        assert len(selected) == 0, f"[{label}] Expected 0 selected cards, got {selected}"
+        return
+    assert len(selected) == 1, f"[{label}] Expected 1 selected card for '{expected_slug}', got {selected}"
+    card = selected[0]
+    assert card["slug"] == expected_slug, f"[{label}] Expected slug '{expected_slug}', got '{card['slug']}'"
+    assert card["bottom"] > 46 and card["top"] < res["vh"], (
+        f"[{label}] Selected card '{expected_slug}' rect [{card['top']}, {card['bottom']}] does not intersect [46, {res['vh']}]"
+    )
+
+
+def build_search_cdp_mocks(netutils_index_path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return remote pillar and federated sub-project search-index mock payloads for CDP interception."""
+    remote_mocks = {
+        "https://oaworkbench.org/search-index.json": {"version": "1.0.0", "updated_at": "2026-11-27", "pillar": "home", "entries": [
+            {"id": "home-hub", "pillar": "home", "title": "Open Agentic Workbench", "category": "Overview", "summary": "Unified workbench front door across Learn, Projects, and Research.", "keywords": ["oaw", "home", "workbench"], "url": "https://oaworkbench.org/"},
+            {"id": "dup-agy-nexus", "pillar": "projects", "title": "Antigravity Nexus (Duplicate)", "category": "Overview", "summary": "Duplicate normalized URL test entry.", "keywords": ["duplicate", "nexus"], "url": "https://projects.oaworkbench.org/agy-nexus-mcp/"},
+        ]},
+        "https://learn.oaworkbench.org/search-index.json": {"version": "1.0.0", "updated_at": "2026-11-27", "pillar": "learn", "entries": [
+            {"id": "learn-equations", "pillar": "learn", "title": "Interactive Engineering Equations", "category": "Guide", "summary": "Visual calculus, chemistry, and engineering worlds.", "keywords": ["learn", "equations", "chemistry"], "url": "https://learn.oaworkbench.org/equations/"},
+        ]},
+        "https://research.oaworkbench.org/search-index.json": {"version": "1.0.0", "updated_at": "2026-11-27", "pillar": "research", "entries": [
+            {"id": "research-manuscripts", "pillar": "research", "title": "Primary-Source Manuscripts Archive", "category": "Study", "summary": "Curated manuscripts and historical source analyses.", "keywords": ["manuscripts", "research", "history"], "url": "https://research.oaworkbench.org/manuscripts/"},
+        ]},
+    }
+    if netutils_index_path.is_file():
+        netutils_payload = json.loads(netutils_index_path.read_text(encoding="utf-8"))
+    else:
+        entries = [{"id": "net-bb", "title": "5. WAN Speed & Loaded Bufferbloat", "category": "Docs", "summary": "v2.5.0 WAN Bufferbloat grading.", "keywords": ["bufferbloat", "v2.5.0", "a"], "url": "https://projects.oaworkbench.org/mcp-adv-netutils/docs/#5-wan-speed-loaded-bufferbloat"}]
+        entries.extend({"id": f"net-{i}", "title": f"Netutils Tool {i}", "category": "Tool", "summary": "Pure-Go diagnostic tool.", "keywords": ["a", f"tool-{i}"], "url": f"https://projects.oaworkbench.org/mcp-adv-netutils/docs/#tool-{i}"} for i in range(118))
+        netutils_payload = {"version": "2.5.0", "pillar": "projects", "entries": entries}
+    sub_mocks = {
+        "/agy-nexus-mcp/search-index.json": {"pillar": "Projects", "items": [
+            {"id": "agy-dup", "title": "Antigravity Nexus (Dup)", "category": "Overview", "summary": "Duplicate root URL.", "keywords": ["nexus"], "url": "https://projects.oaworkbench.org/agy-nexus-mcp/"},
+            {"id": "agy-sub", "title": "Antigravity Quota Routing Matrix", "category": "Docs", "summary": "Federated agy-nexus-mcp docs entry.", "keywords": ["routing", "quota", "a"], "url": "https://projects.oaworkbench.org/agy-nexus-mcp/docs/#routing"},
+        ]},
+        "/quiet-ui-skills/search-index.json": {"pillar": "projects", "entries": [
+            {"id": "qui-sub", "title": "Quiet UI Design Tokens Reference", "category": "Docs", "summary": "Federated quiet-ui-skills tokens.", "keywords": ["tokens", "a"], "url": "https://projects.oaworkbench.org/quiet-ui-skills/docs/#tokens"},
+        ]},
+        "/mcp-adv-netutils/search-index.json": netutils_payload,
+    }
+    return remote_mocks, sub_mocks
+
+
+def assert_nexus_v52_copy(driver: webdriver.Chrome) -> None:
+    """Verify the agy-nexus-mcp hub card shows v5.2.0 copy and excludes retired two-doorway copy."""
+    text = driver.execute_script(
+        """
+        const card = document.querySelector('.project-hub-card[data-project-slug="agy-nexus-mcp"]');
+        return card ? (card.textContent || '') : null;
+        """
+    )
+    assert text is not None, "Missing .project-hub-card[data-project-slug='agy-nexus-mcp']"
+    for needle in ("Overwatch", "5-tab Overwatch Studio", "8-model", "Cross-Chat Relay Room", "9-chapter"):
+        assert needle in text, f"Missing '{needle}' in agy-nexus-mcp card copy: {text!r}"
+    assert "two-doorway" not in text.lower(), f"Retired 'two-doorway' copy found in agy-nexus-mcp card: {text!r}"
+
 

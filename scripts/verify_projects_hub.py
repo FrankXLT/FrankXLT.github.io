@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -27,13 +28,15 @@ from selenium.webdriver.common.keys import Keys
 
 try:
     from hub_dom_audit import (
-        assert_canonical_links, assert_explore_grid_and_buttons, assert_layout_clean,
-        assert_no_severe_console, assert_pillar_open_preview_badge, assert_search_trigger_responsive,
+        assert_above_fold_cards, assert_canonical_links, assert_explore_grid_and_buttons,
+        assert_layout_clean, assert_nexus_v52_copy, assert_no_severe_console, assert_pillar_open_preview_badge,
+        assert_search_trigger_responsive, assert_tool_highlight, build_search_cdp_mocks,
     )
 except ImportError:
     from scripts.hub_dom_audit import (
-        assert_canonical_links, assert_explore_grid_and_buttons, assert_layout_clean,
-        assert_no_severe_console, assert_pillar_open_preview_badge, assert_search_trigger_responsive,
+        assert_above_fold_cards, assert_canonical_links, assert_explore_grid_and_buttons,
+        assert_layout_clean, assert_nexus_v52_copy, assert_no_severe_console, assert_pillar_open_preview_badge,
+        assert_search_trigger_responsive, assert_tool_highlight, build_search_cdp_mocks,
     )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,6 +44,12 @@ DEFAULT_ARTIFACT_DIR = Path("/home/FrankXLT/.gemini/antigravity/brain/f11f8896-3
 AUDIT_QUIET_SCRIPT = Path("/home/FrankXLT/.gemini/config/plugins/quiet-ui-skills/skills/quiet-ui/scripts/audit_quiet_html.py")
 VISUAL_CONTRACT_SCRIPT = Path("/home/FrankXLT/.gemini/config/skills/visual-architecture-system/scripts/verify_visual_contract.py")
 VENV_PY = Path("/home/FrankXLT/.local/share/gemini-web-automation/bin/python")
+NETUTILS_SEARCH_INDEX = Path("/home/FrankXLT/agentic_workspace/projects/mcp-adv-netutils/site/search-index.json")
+SUBPROJECT_404_PATHS = (
+    "/agy-nexus-mcp/search-index.json",
+    "/quiet-ui-skills/search-index.json",
+    "/mcp-adv-netutils/search-index.json",
+)
 EXPECTED_SITEMAP_URLS = tuple(
     f"https://projects.oaworkbench.org/{p}"
     for p in (
@@ -162,19 +171,42 @@ def _verify_desktop_and_themes(driver: webdriver.Chrome, base_url: str, out_dir:
     driver.switch_to.active_element.send_keys(Keys.ESCAPE)
     time.sleep(0.2)
 
-    driver.find_element(By.CSS_SELECTOR, '.hero-cmd-pill[data-project-slug="quiet-ui-skills"]').click()
-    time.sleep(0.15)
-    cmd_txt = driver.find_element(By.ID, "quickstartCommandText").text
-    assert "quiet-ui-skills" in cmd_txt and "./install.sh" in cmd_txt
-    assert driver.find_element(By.ID, "quickstartDemoLink").text.strip() == "Demo"
-    driver.find_element(By.ID, "btnCopyQuickstart").click()
-    time.sleep(0.15)
-    assert driver.find_element(By.ID, "copyBtnLabel").text == "Copied!"
+    assert driver.execute_script(
+        "return ['.hero-cmd-strip', '.hero-cmd-pill', '.how-it-works-section', '.quickstart-box']"
+        ".every((sel) => document.querySelectorAll(sel).length === 0);"
+    ), "Retired quickstart/how-it-works elements still present"
+    net_card_text = driver.find_element(By.CSS_SELECTOR, '.project-hub-card[data-project-slug="mcp-adv-netutils"]').text
+    for expected in ("38", "Geo-Ping", "iPerf3", "Bufferbloat", "Watcher", "20-view", "9-chapter"):
+        assert expected in net_card_text, f"Missing '{expected}' in netutils card copy: {net_card_text!r}"
+    for stale in ("33-tool", "41.5 MB", "11.4 MB"):
+        assert stale not in net_card_text, f"Stale '{stale}' in netutils card copy: {net_card_text!r}"
+    assert_nexus_v52_copy(driver)
 
-    driver.find_element(By.CSS_SELECTOR, '.hero-cmd-pill[data-project-slug="mcp-adv-netutils"]').click()
-    time.sleep(0.15)
-    net_cmd_txt = driver.find_element(By.ID, "quickstartCommandText").text
-    assert "mcp-adv-netutils" in net_cmd_txt and "--stdio" in net_cmd_txt
+    for vw, vh in ((390, 844), (1440, 900)):
+        _set_vp(driver, vw, vh)
+        driver.get(f"{base_url}/?tool=mcp-adv-netutils")
+        _wait_until(
+            lambda: driver.execute_script(
+                "const el = document.querySelector('.project-hub-card.is-selected');"
+                "if (!el) return false; const r = el.getBoundingClientRect();"
+                "return r.bottom > 46 && r.top < window.innerHeight;"
+            ),
+            err=f"?tool=mcp-adv-netutils did not highlight & scroll into view at {vw}x{vh}",
+        )
+        assert_tool_highlight(driver, f"tool_netutils_{vw}x{vh}", "mcp-adv-netutils")
+
+    driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
+    try:
+        driver.get(f"{base_url}/?tool=quiet-ui-skills")
+        time.sleep(0.25)
+        assert_tool_highlight(driver, "tool_quiet_ui_reduced", "quiet-ui-skills")
+    finally:
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"features": []})
+
+    driver.get(f"{base_url}/?tool=unknown-tool")
+    time.sleep(0.25)
+    assert_tool_highlight(driver, "tool_unknown", None)
+    assert_no_severe_console(driver, "tool_query_params")
     return captures
 
 
@@ -186,7 +218,11 @@ def _verify_popovers_and_mobile(driver: webdriver.Chrome, out_dir: Path) -> list
     time.sleep(0.25)
     assert driver.execute_script("return document.getElementById('contextPopover').matches(':popover-open')")
     ctx_pop_text = driver.find_element(By.ID, "contextPopover").text
-    for expected in ("All Projects", "Antigravity Nexus", "Quiet User Interface Skills", "Advanced Network Utilities"):
+    for expected in (
+        "All Projects", "Antigravity Nexus", "Quiet User Interface Skills", "Advanced Network Utilities",
+        "Per-chat Overwatch leases, 8-model quota & Cross-Chat Relay Room",
+        "38-tool pure-Go MCP server, 20-view Network Studio & 9-chapter docs",
+    ):
         assert expected in ctx_pop_text, f"Missing '{expected}' in contextPopover"
     assert "Front Door" not in ctx_pop_text
     assert driver.execute_script(
@@ -345,63 +381,28 @@ def _wait_until(predicate: Any, timeout: float = 3.0, err: str = "Condition time
 
 
 def _verify_cross_pillar_search_cdp(driver: webdriver.Chrome) -> None:
-    mocks = {
-        "https://oaworkbench.org/search-index.json": {
-            "version": "1.0.0", "updated_at": "2026-11-27", "pillar": "home",
-            "entries": [
-                {
-                    "id": "home-hub", "pillar": "home", "title": "Open Agentic Workbench",
-                    "category": "Overview", "summary": "Unified workbench front door across Learn, Projects, and Research.",
-                    "keywords": ["oaw", "home", "workbench"], "url": "https://oaworkbench.org/",
-                },
-                {
-                    "id": "dup-agy-nexus", "pillar": "projects", "title": "Antigravity Nexus (Duplicate)",
-                    "category": "Overview", "summary": "Duplicate normalized URL test entry.",
-                    "keywords": ["duplicate", "nexus"], "url": "https://projects.oaworkbench.org/agy-nexus-mcp/",
-                },
-            ],
-        },
-        "https://learn.oaworkbench.org/search-index.json": {
-            "version": "1.0.0", "updated_at": "2026-11-27", "pillar": "learn",
-            "entries": [{
-                "id": "learn-equations", "pillar": "learn", "title": "Interactive Engineering Equations",
-                "category": "Guide", "summary": "Visual calculus, chemistry, and engineering worlds.",
-                "keywords": ["learn", "equations", "chemistry"], "url": "https://learn.oaworkbench.org/equations/",
-            }],
-        },
-        "https://research.oaworkbench.org/search-index.json": {
-            "version": "1.0.0", "updated_at": "2026-11-27", "pillar": "research",
-            "entries": [{
-                "id": "research-manuscripts", "pillar": "research", "title": "Primary-Source Manuscripts Archive",
-                "category": "Study", "summary": "Curated manuscripts and historical source analyses.",
-                "keywords": ["manuscripts", "research", "history"], "url": "https://research.oaworkbench.org/manuscripts/",
-            }],
-        },
-    }
+    mocks, sub_mocks = build_search_cdp_mocks(NETUTILS_SEARCH_INDEX)
     devtools, conn = driver.start_devtools()
 
     def _on_paused(event: Any) -> None:
         url = str(getattr(event.request, "url", ""))
-        if payload := mocks.get(url):
+        payload = mocks.get(url) or sub_mocks.get(urllib.parse.urlparse(url).path)
+        if payload:
             b64 = base64.b64encode(json.dumps(payload).encode("utf-8")).decode("ascii")
             conn.send_cmd("Fetch.fulfillRequest", {
                 "requestId": str(event.request_id), "responseCode": 200,
-                "responseHeaders": [
-                    {"name": "Content-Type", "value": "application/json"},
-                    {"name": "Access-Control-Allow-Origin", "value": "*"},
-                ],
+                "responseHeaders": [{"name": "Content-Type", "value": "application/json"}, {"name": "Access-Control-Allow-Origin", "value": "*"}],
                 "body": b64,
             })
         else:
             conn.send_cmd("Fetch.continueRequest", {"requestId": str(event.request_id)})
 
     cb_id = conn.on(devtools.fetch.RequestPaused, _on_paused)
-    conn.send_cmd("Fetch.enable", {
-        "patterns": [
-            {"urlPattern": "https://oaworkbench.org/search-index.json", "requestStage": "Request"},
-            {"urlPattern": "https://*.oaworkbench.org/search-index.json", "requestStage": "Request"},
-        ],
-    })
+    conn.send_cmd("Fetch.enable", {"patterns": [
+        {"urlPattern": "https://oaworkbench.org/search-index.json", "requestStage": "Request"},
+        {"urlPattern": "https://*.oaworkbench.org/search-index.json", "requestStage": "Request"},
+        *({"urlPattern": f"http://127.0.0.1:*{p}", "requestStage": "Request"} for p in SUBPROJECT_404_PATHS),
+    ]})
     try:
         driver.find_element(By.ID, "oawSearchExpandBtn").click()
         _wait_until(
@@ -418,14 +419,54 @@ def _verify_cross_pillar_search_cdp(driver: webdriver.Chrome) -> None:
                 "const text = document.getElementById('oawSearchResults')?.textContent || '';"
                 "if (!text.includes('Open Agentic Workbench') || !text.includes('Interactive Engineering Equations') "
                 "|| !text.includes('Primary-Source Manuscripts Archive') || !text.includes('Antigravity Nexus')) return null;"
-                "return links.map((a) => ({ href: a.getAttribute('href') || '', meta: a.querySelector('.oaw-search-result-meta')?.textContent || '' }));"
+                "return links.map((a) => a.getAttribute('href') || '');"
             ),
             err="Merged All OAW clear-query state missing one or more pillars",
         )
-        norm_urls = [item["href"].rstrip("/").removesuffix("/index.html") for item in merged]
+        assert len(merged) <= 40, f"All OAW clear-query exceeded 40 items: {len(merged)}"
+        norm_urls = [u.rstrip("/").removesuffix("/index.html") for u in merged]
         assert len(norm_urls) == len(set(norm_urls)), f"Duplicate normalized URLs found: {norm_urls}"
         assert norm_urls.count("https://projects.oaworkbench.org/agy-nexus-mcp") == 1, f"Expected deduplicated agy-nexus-mcp URL: {norm_urls}"
-        assert_no_severe_console(driver, "search_flows")
+
+        driver.find_element(By.CSS_SELECTOR, '#oawSearchDialog [data-search-scope="projects"]').click()
+        inp = driver.find_element(By.ID, "oawSearchInput")
+        inp.send_keys("bufferbloat")
+        _wait_until(
+            lambda: driver.execute_script(
+                "return [...document.querySelectorAll('#oawSearchResults a.oaw-search-result')]"
+                ".some((a) => /\\/mcp-adv-netutils\\/(docs|demo)\\/#/.test(a.getAttribute('href') || '') "
+                "&& /bufferbloat|wan speed/i.test(a.textContent || ''));"
+            ),
+            err="Federated mcp-adv-netutils bufferbloat entry did not appear",
+        )
+        driver.find_element(By.ID, "oawSearchClearBtn").click()
+        inp.send_keys("a")
+        capped = _wait_until(
+            lambda: driver.execute_script(
+                "const st = document.getElementById('oawSearchStatus')?.textContent || '';"
+                "if (!st.includes('Showing 40 of')) return null;"
+                "return [...document.querySelectorAll('#oawSearchResults a.oaw-search-result')].map((a) => a.getAttribute('href') || '');"
+            ),
+            err="Broad match 'a' did not render capped 40 items with 'Showing 40 of' status",
+        )
+        assert len(capped) == 40, f"Expected exactly 40 capped search results, got {len(capped)}"
+        cap_norms = [u.rstrip("/").removesuffix("/index.html") for u in capped]
+        assert len(cap_norms) == len(set(cap_norms)), f"Duplicate normalized URLs in capped results: {cap_norms}"
+
+        driver.find_element(By.ID, "oawSearchClearBtn").click()
+        inp.send_keys(Keys.ESCAPE)
+        _wait_until(lambda: driver.execute_script("return !document.getElementById('oawSearchDialog').open"), err="Escape did not close dialog")
+        driver.find_element(By.ID, "btnGlobalSearch").click()
+        reopened = _wait_until(
+            lambda: driver.execute_script(
+                "const d = document.getElementById('oawSearchDialog');"
+                "const links = document.querySelectorAll('#oawSearchResults a.oaw-search-result');"
+                "if (!d?.open || !links.length) return null; return links.length;"
+            ),
+            err="Re-opening Projects scope failed to render curated default list",
+        )
+        assert 1 <= reopened <= 25, f"Re-opened empty Projects scope flooded with {reopened} items"
+        assert_no_severe_console(driver, "search_flows", allowed_404_paths=SUBPROJECT_404_PATHS)
     finally:
         conn.remove_callback(devtools.fetch.RequestPaused, cb_id)
         conn.send_cmd("Fetch.disable", {})
@@ -449,11 +490,14 @@ def _verify_search_flows(driver: webdriver.Chrome, base_url: str, out_dir: Path)
     )
     assert driver.execute_script(
         "return document.querySelector('#oawSearchDialog [data-search-scope=\"projects\"]')?.getAttribute('aria-pressed') === 'true' "
-        "&& performance.getEntriesByType('resource').some((e) => e.name.includes('/search-index.json'));"
-    ), "Projects scope inactive or /search-index.json missing from resource timing"
+        "&& performance.getEntriesByType('resource').some((e) => e.name.includes('/search-index.json')) "
+        "&& document.querySelectorAll('#oawSearchResults a.oaw-search-result').length === 19 "
+        "&& (document.getElementById('oawSearchStatus')?.textContent || '').includes('19 Projects entries');"
+    ), "Projects scope inactive, /search-index.json missing, or curated default list != 19 entries"
     _snap(driver, out_dir, captures, "projects_search_open_1440x900.png", 1440, 900)
     _snap(driver, out_dir, captures, "projects_search_mobile_390x844.png", 390, 844)
     _set_vp(driver, 1440, 900)
+    assert_no_severe_console(driver, "search_unmounted_404", allowed_404_paths=SUBPROJECT_404_PATHS)
 
     inp = driver.find_element(By.ID, "oawSearchInput")
     inp.send_keys("Quiet User Interface")
@@ -501,7 +545,7 @@ def _verify_search_flows(driver: webdriver.Chrome, base_url: str, out_dir: Path)
         err="Search dialog failed on 404.html",
     )
     driver.find_element(By.ID, "oawSearchInput").send_keys(Keys.ESCAPE)
-    assert_no_severe_console(driver, "search_404", allow_404=True)
+    assert_no_severe_console(driver, "search_404", allow_404=True, allowed_404_paths=SUBPROJECT_404_PATHS)
     return captures
 
 
@@ -518,7 +562,7 @@ def _apply_theme(driver: webdriver.Chrome, tid: str, scheme: str) -> None:
 def _verify_indexing_and_responsive_layouts(driver: webdriver.Chrome, base_url: str, out_dir: Path) -> list[dict[str, Any]]:
     captures: list[dict[str, Any]] = []
     themes = (("white", "light"), ("paper", "light"), ("dark", "dark"), ("dark-paper", "dark"))
-    viewports = ((390, 844), (760, 900), (860, 1000), (900, 1000), (960, 900), (1440, 900))
+    viewports = ((390, 844), (760, 900), (860, 900), (860, 1000), (900, 1000), (960, 900), (1440, 900))
     home_caps = {
         ("white", 760, 900): ("projects_home_760x900.png", True),
         ("white", 860, 1000): ("projects_home_foldable_860x1000.png", True),
@@ -555,6 +599,7 @@ def _verify_indexing_and_responsive_layouts(driver: webdriver.Chrome, base_url: 
                 assert_search_trigger_responsive(driver, label, w)
                 if not is_404:
                     assert_explore_grid_and_buttons(driver, label, w)
+                    assert_above_fold_cards(driver, label, w, h)
                 if cap := caps.get((tid, w, h)):
                     _snap(driver, out_dir, captures, cap[0], w, h, full_page=cap[1])
 

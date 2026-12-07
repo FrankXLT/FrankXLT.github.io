@@ -20,34 +20,15 @@ class HubContractTests(unittest.TestCase):
     """Verify static markup, styles, JS modules, workflows, and forbidden legacy terms."""
 
     REQUIRED_FILES = (
-        "index.html",
-        "404.html",
-        "CNAME",
-        ".nojekyll",
-        "robots.txt",
-        "sitemap.xml",
-        "search-index.json",
-        "README.md",
-        "docs/WORKFLOWS.md",
-        "assets/icon.svg",
-        "styles/tokens.css",
-        "styles/masthead.css",
-        "styles/search.css",
-        "styles/projects-hub.css",
-        "src/app.js",
-        "src/catalog.js",
-        "src/masthead.js",
-        "src/search.js",
-        "src/hub.js",
+        "index.html", "404.html", "CNAME", ".nojekyll", "robots.txt", "sitemap.xml",
+        "search-index.json", "README.md", "docs/WORKFLOWS.md", "assets/icon.svg",
+        "styles/tokens.css", "styles/masthead.css", "styles/search.css", "styles/projects-hub.css",
+        "src/app.js", "src/catalog.js", "src/masthead.js", "src/search.js", "src/hub.js",
     )
 
     FORBIDDEN_STRINGS = (
-        "masthead",
-        "oaw front door",
-        "physical systems archive",
-        "interactive demo",
-        "bar-preview-strip",
-        "preview-state-btn",
+        "masthead", "oaw front door", "physical systems archive",
+        "interactive demo", "bar-preview-strip", "preview-state-btn",
     )
 
     def test_required_files_and_line_budgets(self) -> None:
@@ -63,50 +44,25 @@ class HubContractTests(unittest.TestCase):
     def test_workflows_baseline(self) -> None:
         wf = _read("docs/WORKFLOWS.md")
         for needle in (
-            "workflow_delta=v1.2",
-            "WF-01",
-            "WF-02",
-            "WF-03",
-            "OAW Projects",
-            "All Projects",
-            "Antigravity Nexus",
-            "Quiet User Interface Skills",
-            "Advanced Network Utilities",
-            "Home",
-            "Learn",
-            "Projects",
-            "Research",
-            "@FrankXLT",
-            "Pure White",
-            "Warm Paper",
-            "Dark",
-            "Dark Paper",
-            "Overview",
-            "Demo",
-            "Docs",
-            "GitHub",
-            "https://learn.oaworkbench.org/sitemap.xml",
-            "https://oaworkbench.org/",
-            "https://research.oaworkbench.org/",
-            "mcp-adv-netutils",
-            "10",
-            "760px",
-            "960px",
-            "subgrid",
-            "2x2",
-            "Open Preview",
-            "Preview",
-            "Search",
-            "Ctrl+K",
-            "All OAW",
-            "search-index.json",
-            "Primary-source manuscript and historical studies",
+            "workflow_delta=v1.4", "WF-01", "WF-02", "WF-03", "OAW Projects", "All Projects",
+            "Antigravity Nexus", "Quiet User Interface Skills", "Advanced Network Utilities",
+            "Home", "Learn", "Projects", "Research", "@FrankXLT",
+            "Pure White", "Warm Paper", "Dark", "Dark Paper",
+            "Overview", "Demo", "Docs", "GitHub",
+            "https://learn.oaworkbench.org/sitemap.xml", "https://oaworkbench.org/", "https://research.oaworkbench.org/",
+            "mcp-adv-netutils", "10", "38", "40", "760px", "960px", "subgrid", "2x2",
+            "Open Preview", "Preview", "Search", "Ctrl+K", "All OAW",
+            "Curated Default Search List", "Sub-Project Search Federation",
+            "search-index.json", "Primary-source manuscript and historical studies",
+            "Overwatch", "Cross-Chat Relay Room", "5-tab Overwatch Studio", "8-model", "9-chapter",
         ):
             self.assertIn(needle, wf, f"Missing '{needle}' in docs/WORKFLOWS.md")
 
         wf_lower = wf.lower()
         for banned in self.FORBIDDEN_STRINGS:
             self.assertNotIn(banned, wf_lower, f"Forbidden string '{banned}' found in docs/WORKFLOWS.md")
+        self.assertNotIn("two-doorway", wf_lower, "Retired 'two-doorway' found in docs/WORKFLOWS.md")
+        self.assertNotIn("two-doorway", _read("README.md").lower(), "Retired 'two-doorway' found in README.md")
 
     def test_index_and_404_parity_and_clean_copy(self) -> None:
         for page in ("index.html", "404.html"):
@@ -163,6 +119,8 @@ class HubContractTests(unittest.TestCase):
                 "oaw-pop-badge--preview",
                 "Open Preview",
                 "Primary-source manuscript and historical studies",
+                "Per-chat Overwatch leases, 8-model quota & Cross-Chat Relay Room",
+                "38-tool pure-Go MCP server, 20-view Network Studio & 9-chapter docs",
             ):
                 self.assertIn(needle, decoded, f"Missing '{needle}' in {page}")
 
@@ -251,19 +209,41 @@ class HubContractTests(unittest.TestCase):
             "> agy-nexus-mcp",
             "> quiet-ui-skills",
             "> mcp-adv-netutils",
-            "1 — Pick a Tool",
-            "2 — Try the Browser Demo",
-            "3 — Run in One Command",
-            "Try the interactive dashboard and component gallery right in your browser with zero setup.",
             "Open-source developer tools you can run in one command or explore right in your browser.",
             "https://projects.oaworkbench.org/mcp-adv-netutils/",
             "https://github.com/FrankXLT/mcp-adv-netutils",
+            "38 pure-Go diagnostic MCP tools",
+            "Geo-Ping",
+            "iPerf3",
+            "WAN Bufferbloat",
+            "Watcher",
+            "20-view 4-theme Network Studio",
+            "9-chapter documentation",
+            "MCP bridge with per-chat Overwatch lease approval, 5-tab Overwatch Studio, 8-model quota and billing, 30-day Cross-Chat Relay Room, and 9-chapter docs.",
             "Overview",
             "Demo",
             "Docs",
             "GitHub",
         ):
             self.assertIn(needle, index_decoded, f"Missing '{needle}' in index.html")
+
+        retired_or_stale = (
+            "hero-cmd-strip",
+            "hero-cmd-pill",
+            "how-it-works-section",
+            "quickstart-box",
+            "1 — Pick a Tool",
+            "33-tool",
+            "33 MCP",
+            "41.5 MB",
+            "11.4 MB",
+            "two-doorway",
+        )
+        for rel in ("index.html", "404.html", "src/catalog.js", "src/hub.js", "search-index.json"):
+            content = html.unescape(_read(rel)) if rel.endswith(".html") else _read(rel)
+            content_lower = content.lower()
+            for banned in retired_or_stale:
+                self.assertNotIn(banned.lower(), content_lower, f"Retired or stale '{banned}' found in {rel}")
 
         not_found = _read("404.html")
         for asset_ref in (
@@ -294,16 +274,13 @@ class HubContractTests(unittest.TestCase):
 
         hub_css = _read("styles/projects-hub.css")
         for needle in (
-            "@media (min-width: 760px)",
-            "repeat(3, minmax(0, 1fr))",
-            "grid-template-rows: auto auto 1fr auto;",
-            "grid-template-rows: subgrid;",
-            "grid-row: span 4;",
-            "grid-template-columns: repeat(2, minmax(0, 1fr));",
-            "@container card-top",
-            "@container card-actions",
+            "@media (min-width: 760px)", "repeat(3, minmax(0, 1fr))", "grid-template-rows: auto auto 1fr auto;",
+            "grid-template-rows: subgrid;", "grid-row: span 4;", "grid-template-columns: repeat(2, minmax(0, 1fr));",
+            "@container card-top", "@container card-actions", ".project-hub-card.is-selected", "scroll-margin-top: 64px",
         ):
             self.assertIn(needle, hub_css, f"Missing '{needle}' in styles/projects-hub.css")
+        for retired_css in (".hero-cmd-strip", ".how-it-works-section", ".quickstart-box"):
+            self.assertNotIn(retired_css, hub_css, f"Retired '{retired_css}' found in styles/projects-hub.css")
 
         for js_rel in ("src/app.js", "src/catalog.js", "src/masthead.js", "src/search.js", "src/hub.js"):
             js = _read(js_rel)
@@ -317,42 +294,40 @@ class HubContractTests(unittest.TestCase):
 
         search_js = _read("src/search.js")
         for needle in (
-            "export function initSearch",
-            "/search-index.json",
-            "https://oaworkbench.org/search-index.json",
-            "https://learn.oaworkbench.org/search-index.json",
-            "https://research.oaworkbench.org/search-index.json",
-            "isComposing",
+            "export function initSearch", "/search-index.json", "SUBPROJECT_MANIFEST_URLS", "MAX_VISIBLE_RESULTS = 40",
+            "/agy-nexus-mcp/search-index.json", "/quiet-ui-skills/search-index.json", "/mcp-adv-netutils/search-index.json",
+            "https://oaworkbench.org/search-index.json", "https://learn.oaworkbench.org/search-index.json",
+            "https://research.oaworkbench.org/search-index.json", "searchEntriesWithTotal", "isComposing",
         ):
             self.assertIn(needle, search_js, f"Missing '{needle}' in src/search.js")
 
+        hub_js = _read("src/hub.js")
+        for needle in ("prefers-reduced-motion: reduce", "scrollIntoView", "tool"):
+            self.assertIn(needle, hub_js, f"Missing '{needle}' in src/hub.js")
+        for retired_js in ("execCommand", "btnCopyQuickstart"):
+            self.assertNotIn(retired_js, hub_js, f"Retired '{retired_js}' found in src/hub.js")
+
         catalog_js = _read("src/catalog.js")
-        self.assertIn("title: 'Antigravity Nexus'", catalog_js)
-        self.assertIn("title: 'Quiet User Interface Skills'", catalog_js)
-        self.assertIn("title: 'Advanced Network Utilities'", catalog_js)
-        self.assertIn("slug: 'mcp-adv-netutils'", catalog_js)
-        self.assertIn("title: 'Home'", catalog_js)
-        self.assertIn("title: 'Learn'", catalog_js)
-        self.assertIn("title: 'Projects'", catalog_js)
-        self.assertIn("title: 'Research'", catalog_js)
-        self.assertIn("href: 'https://oaworkbench.org/'", catalog_js)
-        self.assertIn("href: 'https://learn.oaworkbench.org/'", catalog_js)
-        self.assertIn("href: 'https://research.oaworkbench.org/'", catalog_js)
-        self.assertIn("status: 'preview'", catalog_js)
-        self.assertIn("badge: 'Open Preview'", catalog_js)
-        self.assertIn("badge: 'Preview'", catalog_js)
-        self.assertIn("Primary-source manuscript and historical studies", catalog_js)
-        self.assertIn("svgPaths:", catalog_js)
+        for needle in (
+            "title: 'Antigravity Nexus'", "title: 'Quiet User Interface Skills'", "title: 'Advanced Network Utilities'",
+            "slug: 'mcp-adv-netutils'", "title: 'Home'", "title: 'Learn'", "title: 'Projects'", "title: 'Research'",
+            "href: 'https://oaworkbench.org/'", "href: 'https://learn.oaworkbench.org/'", "href: 'https://research.oaworkbench.org/'",
+            "status: 'preview'", "badge: 'Open Preview'", "badge: 'Preview'", "svgPaths:",
+            "Primary-source manuscript and historical studies",
+            "Per-chat Overwatch leases, 8-model quota & Cross-Chat Relay Room",
+            "MCP bridge with per-chat Overwatch lease approval, 5-tab Overwatch Studio, 8-model quota and billing, 30-day Cross-Chat Relay Room, and 9-chapter docs.",
+            "38-tool pure-Go MCP server, 20-view Network Studio & 9-chapter docs",
+            "38 pure-Go diagnostic MCP tools (Geo-Ping, iPerf3, WAN Bufferbloat & Watcher), a 20-view 4-theme Network Studio, and 9-chapter documentation.",
+        ):
+            self.assertIn(needle, catalog_js, f"Missing '{needle}' in src/catalog.js")
+        for banned_cat in ("quickstart", ":2.0.0", "33", "two-doorway"):
+            self.assertNotIn(banned_cat, catalog_js.lower(), f"Stale '{banned_cat}' found in src/catalog.js")
         self.assertNotRegex(catalog_js, r"soon:\s*true")
         self.assertRegex(
             catalog_js,
             re.compile(
-                r"id:\s*'research'.*?"
-                r"href:\s*'https://research\.oaworkbench\.org/'.*?"
-                r"svgPaths:\s*\[.*?\].*?"
-                r"Primary-source manuscript and historical studies.*?"
-                r"status:\s*'preview'.*?"
-                r"badge:\s*'Preview'",
+                r"id:\s*'research'.*?href:\s*'https://research\.oaworkbench\.org/'.*?svgPaths:\s*\[.*?\].*?"
+                r"Primary-source manuscript and historical studies.*?status:\s*'preview'.*?badge:\s*'Preview'",
                 re.DOTALL,
             ),
         )
@@ -418,19 +393,29 @@ class HubContractTests(unittest.TestCase):
         for required_cat in ("Overview", "Demo", "Docs", "Capability"):
             self.assertIn(required_cat, categories)
 
-        for project_name in (
-            "Antigravity Nexus",
-            "Quiet User Interface Skills",
-            "Advanced Network Utilities",
-        ):
+        for project_name in ("Antigravity Nexus", "Quiet User Interface Skills", "Advanced Network Utilities"):
             project_entries = [e for e in entries if project_name in e["title"]]
             project_cats = {e["category"] for e in project_entries}
             for required_cat in ("Overview", "Demo", "Docs", "Capability"):
-                self.assertIn(
-                    required_cat,
-                    project_cats,
-                    f"Missing {required_cat} entry for {project_name} in search-index.json",
-                )
+                self.assertIn(required_cat, project_cats, f"Missing {required_cat} entry for {project_name} in search-index.json")
+
+        netutils_blob = json.dumps([e for e in entries if "mcp-adv-netutils" in e["url"] or "Advanced Network Utilities" in e["title"]])
+        self.assertNotIn("33", netutils_blob)
+        for needle in ("38", "Geo-Ping", "iPerf3", "Bufferbloat", "Watcher", "20-view", "9-chapter"):
+            self.assertIn(needle, netutils_blob, f"Missing '{needle}' across mcp-adv-netutils search-index.json entries")
+
+        nexus_entries = [e for e in entries if "agy-nexus-mcp" in e["url"] or "Antigravity Nexus" in e["title"]]
+        nexus_blob = json.dumps(nexus_entries)
+        self.assertNotIn("two-doorway", nexus_blob.lower())
+        for needle in ("Overwatch", "lease", "5-tab", "8-model", "billing", "Cross-Chat Relay Room", "30-day", "9-chapter"):
+            self.assertIn(needle, nexus_blob, f"Missing '{needle}' across agy-nexus-mcp search-index.json entries")
+        nexus_urls = {e["url"] for e in nexus_entries}
+        for required_url in (
+            "https://projects.oaworkbench.org/agy-nexus-mcp/#capabilities",
+            "https://projects.oaworkbench.org/agy-nexus-mcp/#studio-preview",
+            "https://projects.oaworkbench.org/agy-nexus-mcp/demo/#relays",
+        ):
+            self.assertIn(required_url, nexus_urls, f"Missing '{required_url}' in agy-nexus-mcp search-index.json entries")
 
     def test_robots_sitemap_and_indexing_hygiene(self) -> None:
         robots = _read("robots.txt")

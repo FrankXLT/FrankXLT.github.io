@@ -64,7 +64,7 @@ export const PROJECT_DROPDOWN_ITEMS = [
   {
     id: 'agy-nexus-mcp',
     title: 'Antigravity Nexus',
-    desc: 'Steer Antigravity IDE, track quota % & route helper models',
+    desc: 'Per-chat Overwatch leases, 8-model quota & Cross-Chat Relay Room',
     icon: 'fa-solid fa-diagram-project',
     href: 'https://projects.oaworkbench.org/agy-nexus-mcp/',
   },
@@ -78,7 +78,7 @@ export const PROJECT_DROPDOWN_ITEMS = [
   {
     id: 'mcp-adv-netutils',
     title: 'Advanced Network Utilities',
-    desc: '33-tool diagnostics MCP server, saved destinations & ECharts Studio',
+    desc: '38-tool pure-Go MCP server, 20-view Network Studio & 9-chapter docs',
     icon: 'fa-solid fa-network-wired',
     href: 'https://projects.oaworkbench.org/mcp-adv-netutils/',
   },
@@ -91,10 +91,7 @@ export const PROJECTS = [
     title: 'Antigravity Nexus',
     icon: 'fa-solid fa-diagram-project',
     summary:
-      'Two-doorway MCP server to steer your local Antigravity IDE from Gemini, track Gemini and Claude quota % left, and route routine edits to helper models.',
-    quickstart: 'docker run -i --rm ghcr.io/frankxlt/agy-nexus-mcp:4.2.0 --stdio',
-    quickstartNote:
-      'Runs the two-doorway MCP server in stdio mode — safe catalog tools work immediately without secrets.',
+      'MCP bridge with per-chat Overwatch lease approval, 5-tab Overwatch Studio, 8-model quota and billing, 30-day Cross-Chat Relay Room, and 9-chapter docs.',
     urls: {
       overview: 'https://projects.oaworkbench.org/agy-nexus-mcp/',
       demo: 'https://projects.oaworkbench.org/agy-nexus-mcp/demo/',
@@ -109,10 +106,6 @@ export const PROJECTS = [
     icon: 'fa-solid fa-palette',
     summary:
       'Zero-dependency 4-theme design system, deterministic SVG chart and schematic compilers, plain-language audience framing, and automated DOM layout audits.',
-    quickstart:
-      'git clone https://github.com/FrankXLT/quiet-ui-skills.git && cd quiet-ui-skills && ./install.sh',
-    quickstartNote:
-      'Installs the Antigravity plugin and portable skills for Claude Code, Cursor, Codex, and Windsurf.',
     urls: {
       overview: 'https://projects.oaworkbench.org/quiet-ui-skills/',
       demo: 'https://projects.oaworkbench.org/quiet-ui-skills/demo/',
@@ -126,10 +119,7 @@ export const PROJECTS = [
     title: 'Advanced Network Utilities',
     icon: 'fa-solid fa-network-wired',
     summary:
-      '33-tool pure-Go diagnostics MCP server (~41.5 MB / ~11.4 MB compressed Alpine image), saved destinations & 30d cron archive, and Apache ECharts Network Studio.',
-    quickstart: 'docker run -i --rm ghcr.io/frankxlt/mcp-adv-netutils:2.0.0 --stdio',
-    quickstartNote:
-      'Runs 33 MCP tools (including manage_saved_destinations) over stdio — core diagnostics and Three-Tier ASCII cards work immediately without secrets.',
+      '38 pure-Go diagnostic MCP tools (Geo-Ping, iPerf3, WAN Bufferbloat & Watcher), a 20-view 4-theme Network Studio, and 9-chapter documentation.',
     urls: {
       overview: 'https://projects.oaworkbench.org/mcp-adv-netutils/',
       demo: 'https://projects.oaworkbench.org/mcp-adv-netutils/demo/',

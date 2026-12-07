@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
-  "updated_at": "2026-11-27",
+  "version": "1.7.0",
+  "updated_at": "2026-12-07",
   "pillar": "projects",
   "entries": [
     {
@@ -25,15 +25,19 @@
       "pillar": "projects",
       "title": "Antigravity Nexus — Overview",
       "category": "Overview",
-      "summary": "Connect external AI tools to your local Antigravity IDE, track model quota percentages, and route routine edits to smaller helper models.",
+      "summary": "Lease-gated MCP bridge (v5.2.0) with per-chat Overwatch lease approval, 5-tab Overwatch Studio, 8-model Gemini & Claude quota and billing telemetry, 30-day Cross-Chat Relay Room, and 9-chapter docs.",
       "keywords": [
         "antigravity nexus",
         "agy-nexus-mcp",
+        "5.2.0",
         "overview",
         "mcp",
-        "ide bridge",
+        "overwatch",
+        "lease approval",
         "quota",
-        "helper routing"
+        "billing",
+        "relay room",
+        "9 chapters"
       ],
       "url": "https://projects.oaworkbench.org/agy-nexus-mcp/"
     },
@@ -42,15 +46,18 @@
       "pillar": "projects",
       "title": "Antigravity Nexus — Demo",
       "category": "Demo",
-      "summary": "Interactive browser sandbox demonstrating Antigravity Nexus routing decisions, model quota telemetry, and workspace exploration.",
+      "summary": "Interactive 5-tab Overwatch Studio demo (Analytics, Billing Metrics, Handoffs, Relays, Docs & Captures) showcasing 8-model quota pacers, client billing ledgers, and 4 Quiet UI themes.",
       "keywords": [
         "antigravity nexus",
         "agy-nexus-mcp",
         "demo",
-        "interactive",
-        "sandbox",
-        "quota",
-        "routing"
+        "overwatch studio",
+        "5-tab",
+        "analytics",
+        "billing metrics",
+        "handoffs",
+        "relays",
+        "docs & captures"
       ],
       "url": "https://projects.oaworkbench.org/agy-nexus-mcp/demo/"
     },
@@ -59,66 +66,76 @@
       "pillar": "projects",
       "title": "Antigravity Nexus — Docs",
       "category": "Docs",
-      "summary": "Setup instructions, Docker commands, configuration options, and tool reference documentation for Antigravity Nexus.",
+      "summary": "9-chapter, 4-layer documentation (148 search entries) covering container quickstart, per-chat Overwatch leases, 5-tab Overwatch Studio tour, IDE workflows, 28 MCP tools, and 8-model price book.",
       "keywords": [
         "antigravity nexus",
         "agy-nexus-mcp",
         "docs",
         "documentation",
-        "setup",
-        "docker",
+        "9 chapters",
+        "9-chapter",
+        "148 entries",
+        "overwatch",
+        "28 mcp tools",
         "reference"
       ],
       "url": "https://projects.oaworkbench.org/agy-nexus-mcp/docs/"
     },
     {
-      "id": "agy-nexus-bridge",
+      "id": "agy-nexus-leases",
       "pillar": "projects",
-      "title": "Antigravity Nexus — Two-Doorway IDE Bridge & Helper Routing",
+      "title": "Antigravity Nexus — Per-Chat Overwatch Lease Approval & Staged Handoffs",
       "category": "Capability",
-      "summary": "Links external MCP clients to your running IDE while routing straightforward edits and summaries to fast helper models.",
+      "summary": "Enforces Standing Read-Only access, 4-character per-chat Overwatch lease approval (nxl_), WebAuthn Passkeys, and staged IDE handoffs across 15 Nexus and 13 Praxis MCP tools.",
       "keywords": [
         "antigravity nexus",
-        "two-doorway",
-        "ide bridge",
-        "helper routing",
+        "overwatch",
+        "lease approval",
+        "per-chat lease",
+        "nxl_",
+        "passkeys",
+        "staged handoffs",
         "mcp",
-        "model routing"
+        "28 mcp tools"
       ],
-      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/#payoffsTitle"
+      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/#capabilities"
     },
     {
       "id": "agy-nexus-quota",
       "pillar": "projects",
-      "title": "Antigravity Nexus — 8-Model Quota Telemetry & Dual-Pool Tracking",
+      "title": "Antigravity Nexus — 8-Model Quota Telemetry & Client Billing Studio",
       "category": "Capability",
-      "summary": "Displays remaining quota percentages across eight supported Gemini and Claude models separated into independent usage pools.",
+      "summary": "Monitors 8-model Gemini and Claude quota % left and 5h/7d headroom across the 5-tab Overwatch Studio Analytics and Per-Project Client Billing views.",
       "keywords": [
         "antigravity nexus",
         "8-model",
         "quota telemetry",
-        "dual-pool tracking",
+        "client billing",
+        "billing metrics",
+        "5-tab overwatch studio",
         "gemini",
         "claude",
-        "monitoring"
+        "headroom"
       ],
-      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/#previewTitle"
+      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/#studio-preview"
     },
     {
-      "id": "agy-nexus-workspace",
+      "id": "agy-nexus-relays",
       "pillar": "projects",
-      "title": "Antigravity Nexus — Workspace Session & Artifact Explorer",
+      "title": "Antigravity Nexus — 30-Day Cross-Chat Relay Room & Docs Explorer",
       "category": "Capability",
-      "summary": "Inspect active workspace sessions, generated artifacts, and conversation records from one structured browser view.",
+      "summary": "Shares a 30-day Cross-Chat Relay Room feed alongside Handoffs and Docs & Captures inside the 5-tab Overwatch Studio.",
       "keywords": [
         "antigravity nexus",
-        "workspace",
-        "session explorer",
-        "artifact explorer",
-        "artifacts",
+        "cross-chat relay room",
+        "30-day",
+        "relays",
+        "handoffs",
+        "docs & captures",
+        "overwatch studio",
         "demo"
       ],
-      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/demo/#workspace"
+      "url": "https://projects.oaworkbench.org/agy-nexus-mcp/demo/#relays"
     },
     {
       "id": "quiet-ui-overview",
@@ -223,14 +240,17 @@
       "pillar": "projects",
       "title": "Advanced Network Utilities — Overview",
       "category": "Overview",
-      "summary": "Lightweight pure-Go MCP server offering 33 network diagnostic tools, saved targets, 30-day scheduled monitoring, and visual telemetry.",
+      "summary": "Lightweight pure-Go MCP server (v2.5.0) offering 38 pure-Go diagnostic MCP tools, node-grouped Watcher checks, 20-view 4-theme Network Studio, and 9-chapter documentation.",
       "keywords": [
         "advanced network utilities",
         "mcp-adv-netutils",
+        "2.5.0",
         "overview",
         "go",
         "mcp",
-        "network diagnostics"
+        "38 tools",
+        "network diagnostics",
+        "watcher"
       ],
       "url": "https://projects.oaworkbench.org/mcp-adv-netutils/"
     },
@@ -239,14 +259,19 @@
       "pillar": "projects",
       "title": "Advanced Network Utilities — Demo",
       "category": "Demo",
-      "summary": "Interactive browser demo featuring Apache ECharts network telemetry views and Three-Tier ASCII diagnostic cards.",
+      "summary": "Live 20-view 4-theme Network Studio demo featuring Apache ECharts telemetry, Geo-Ping, iPerf3 throughput probes, WAN Bufferbloat grading, and Three-Tier ASCII cards.",
       "keywords": [
         "advanced network utilities",
         "mcp-adv-netutils",
         "demo",
+        "network studio",
+        "20-view",
+        "4-theme",
         "apache echarts",
         "ascii cards",
-        "telemetry"
+        "geo-ping",
+        "iperf3",
+        "wan bufferbloat"
       ],
       "url": "https://projects.oaworkbench.org/mcp-adv-netutils/demo/"
     },
@@ -255,12 +280,15 @@
       "pillar": "projects",
       "title": "Advanced Network Utilities — Docs",
       "category": "Docs",
-      "summary": "Container setup guide, tool parameter reference, and usage details for all 33 Advanced Network Utilities tools.",
+      "summary": "9-chapter documentation (119 search entries) covering container setup, tool parameters, node-grouped Watcher checks, and reference guides for all 38 pure-Go diagnostic MCP tools.",
       "keywords": [
         "advanced network utilities",
         "mcp-adv-netutils",
         "docs",
         "documentation",
+        "9 chapters",
+        "119 entries",
+        "38 tools",
         "docker",
         "reference"
       ],
@@ -269,46 +297,53 @@
     {
       "id": "netutils-tools",
       "pillar": "projects",
-      "title": "Advanced Network Utilities — 33 Pure-Go Diagnostic Tools & Recipes",
+      "title": "Advanced Network Utilities — 38 Pure-Go Diagnostic MCP Tools",
       "category": "Capability",
-      "summary": "Runs DNS lookups, ping, traceroute, TLS certificate checks, port scans, and multi-step diagnostic recipes from one compact binary.",
+      "summary": "Runs 38 pure-Go diagnostic MCP tools including Geo-Ping, iPerf3 throughput probes, WAN Bufferbloat grading, DNS, traceroute, TLS checks, and diagnostic recipes.",
       "keywords": [
         "advanced network utilities",
-        "33 tools",
+        "38 tools",
+        "38 pure-go diagnostic mcp tools",
         "pure-go",
-        "diagnostic tools",
-        "recipes",
+        "geo-ping",
+        "iperf3",
+        "wan bufferbloat",
         "dns",
         "ping",
         "tls",
         "traceroute"
       ],
-      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/#capTitle"
+      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/#quickstart"
     },
     {
       "id": "netutils-studio",
       "pillar": "projects",
-      "title": "Advanced Network Utilities — Apache ECharts Network Studio & ASCII Cards",
+      "title": "Advanced Network Utilities — 20-View 4-Theme Network Studio & ASCII Cards",
       "category": "Capability",
-      "summary": "Presents latency, packet loss, and path health through interactive ECharts charts alongside readable Three-Tier ASCII summary cards.",
+      "summary": "Presents latency, Geo-Ping, iPerf3 throughput, and WAN Bufferbloat grading across a 20-view 4-theme Network Studio with Apache ECharts and Three-Tier ASCII summary cards.",
       "keywords": [
         "advanced network utilities",
         "apache echarts",
         "network studio",
+        "20-view",
+        "4-theme",
         "ascii cards",
         "telemetry",
-        "visualization"
+        "visualization",
+        "wan bufferbloat"
       ],
-      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/#readoutTitle"
+      "url": "https://projects.oaworkbench.org/mcp-adv-netutils/#studio-tour"
     },
     {
       "id": "netutils-archive",
       "pillar": "projects",
-      "title": "Advanced Network Utilities — Saved Destinations, Cron Monitor & 30-Day Archive",
+      "title": "Advanced Network Utilities — Node-Grouped Watcher Checks & 30-Day Archive",
       "category": "Capability",
-      "summary": "Manages recurring network checks against saved target lists and retains 30 days of historical diagnostic snapshots.",
+      "summary": "Schedules node-grouped Watcher checks against saved destinations and retains 30 days of historical diagnostic snapshots across 9-chapter documentation workflows.",
       "keywords": [
         "advanced network utilities",
+        "watcher",
+        "node-grouped watcher checks",
         "saved destinations",
         "cron monitor",
         "30-day archive",
