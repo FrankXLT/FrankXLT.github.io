@@ -44,17 +44,20 @@ class HubContractTests(unittest.TestCase):
     def test_workflows_baseline(self) -> None:
         wf = _read("docs/WORKFLOWS.md")
         for needle in (
-            "workflow_delta=v1.4", "WF-01", "WF-02", "WF-03", "OAW Projects", "All Projects",
-            "Antigravity Nexus", "Quiet User Interface Skills", "Advanced Network Utilities",
+            "workflow_delta=v1.5", "WF-01", "WF-02", "WF-03", "OAW Projects", "All Projects",
+            "Antigravity Nexus", "Quiet User Interface Skills", "Advanced Network Utils w/ MCP",
+            "Gmail Management Skill for Gemini", "Gmail Management Skill",
             "Home", "Learn", "Projects", "Research", "@FrankXLT",
             "Pure White", "Warm Paper", "Dark", "Dark Paper",
             "Overview", "Demo", "Docs", "GitHub",
             "https://learn.oaworkbench.org/sitemap.xml", "https://oaworkbench.org/", "https://research.oaworkbench.org/",
-            "mcp-adv-netutils", "10", "38", "40", "760px", "960px", "subgrid", "2x2",
+            "mcp-adv-netutils", "gemini-gmail-skill", "13", "38", "40", "720px", "960px", "subgrid", "2x2",
+            "v1.8.0", "2.7.0", "1.1.0", "26", "six quick-recovery pills",
             "Open Preview", "Preview", "Search", "Ctrl+K", "All OAW",
             "Curated Default Search List", "Sub-Project Search Federation",
             "search-index.json", "Primary-source manuscript and historical studies",
             "Overwatch", "Cross-Chat Relay Room", "5-tab Overwatch Studio", "8-model", "9-chapter",
+            "12 everyday categories", "9 action tags", "Orders", "Receipts", "Statements",
         ):
             self.assertIn(needle, wf, f"Missing '{needle}' in docs/WORKFLOWS.md")
 
@@ -72,6 +75,7 @@ class HubContractTests(unittest.TestCase):
 
             self.assertNotRegex(raw, r"<hr\b", f"<hr> found in {page}")
             self.assertNotIn("www.oaworkbench.org", decoded_lower, f"Legacy www.oaworkbench.org found in {page}")
+            self.assertNotIn("advanced network utilities", decoded_lower, f"Legacy title 'Advanced Network Utilities' found in {page}")
             self.assertNotIn("is-soon", raw, f"Legacy is-soon found in {page}")
             self.assertNotIn('aria-disabled="true"', raw, f"Disabled aria-disabled='true' found in {page}")
             expected_oaw_home = 2 if page == "index.html" else 3
@@ -95,7 +99,10 @@ class HubContractTests(unittest.TestCase):
                 "All Projects",
                 "Antigravity Nexus",
                 "Quiet User Interface Skills",
-                "Advanced Network Utilities",
+                "Advanced Network Utils w/ MCP",
+                "Gmail Management Skill",
+                "Calm Gmail triage, weekly reports & built-in filters for Gemini",
+                "https://projects.oaworkbench.org/gemini-gmail-skill/",
                 "Home",
                 "Learn",
                 "Projects",
@@ -209,9 +216,15 @@ class HubContractTests(unittest.TestCase):
             "> agy-nexus-mcp",
             "> quiet-ui-skills",
             "> mcp-adv-netutils",
+            "> gemini-gmail-skill",
+            "Gmail Management Skill for Gemini",
+            "Four Gemini Markdown skills with 12 everyday categories, 9 action tags (Orders, Receipts & Statements), weekly inbox reports, and built-in filter rules.",
             "Open-source developer tools you can run in one command or explore right in your browser.",
             "https://projects.oaworkbench.org/mcp-adv-netutils/",
             "https://github.com/FrankXLT/mcp-adv-netutils",
+            "https://projects.oaworkbench.org/gemini-gmail-skill/demo/",
+            "https://projects.oaworkbench.org/gemini-gmail-skill/docs/",
+            "https://github.com/FrankXLT/gemini-gmail-skill",
             "38 pure-Go diagnostic MCP tools",
             "Geo-Ping",
             "iPerf3",
@@ -228,16 +241,8 @@ class HubContractTests(unittest.TestCase):
             self.assertIn(needle, index_decoded, f"Missing '{needle}' in index.html")
 
         retired_or_stale = (
-            "hero-cmd-strip",
-            "hero-cmd-pill",
-            "how-it-works-section",
-            "quickstart-box",
-            "1 — Pick a Tool",
-            "33-tool",
-            "33 MCP",
-            "41.5 MB",
-            "11.4 MB",
-            "two-doorway",
+            "hero-cmd-strip", "hero-cmd-pill", "how-it-works-section", "quickstart-box",
+            "1 — Pick a Tool", "33-tool", "33 MCP", "41.5 MB", "11.4 MB", "two-doorway", "v2.5.0",
         )
         for rel in ("index.html", "404.html", "src/catalog.js", "src/hub.js", "search-index.json"):
             content = html.unescape(_read(rel)) if rel.endswith(".html") else _read(rel)
@@ -274,12 +279,12 @@ class HubContractTests(unittest.TestCase):
 
         hub_css = _read("styles/projects-hub.css")
         for needle in (
-            "@media (min-width: 760px)", "repeat(3, minmax(0, 1fr))", "grid-template-rows: auto auto 1fr auto;",
+            "@media (min-width: 720px)", "repeat(2, minmax(0, 1fr))", "grid-template-rows: auto auto 1fr auto auto auto 1fr auto;",
             "grid-template-rows: subgrid;", "grid-row: span 4;", "grid-template-columns: repeat(2, minmax(0, 1fr));",
             "@container card-top", "@container card-actions", ".project-hub-card.is-selected", "scroll-margin-top: 64px",
         ):
             self.assertIn(needle, hub_css, f"Missing '{needle}' in styles/projects-hub.css")
-        for retired_css in (".hero-cmd-strip", ".how-it-works-section", ".quickstart-box"):
+        for retired_css in (".hero-cmd-strip", ".how-it-works-section", ".quickstart-box", "repeat(3, minmax(0, 1fr))"):
             self.assertNotIn(retired_css, hub_css, f"Retired '{retired_css}' found in styles/projects-hub.css")
 
         for js_rel in ("src/app.js", "src/catalog.js", "src/masthead.js", "src/search.js", "src/hub.js"):
@@ -295,7 +300,8 @@ class HubContractTests(unittest.TestCase):
         search_js = _read("src/search.js")
         for needle in (
             "export function initSearch", "/search-index.json", "SUBPROJECT_MANIFEST_URLS", "MAX_VISIBLE_RESULTS = 40",
-            "/agy-nexus-mcp/search-index.json", "/quiet-ui-skills/search-index.json", "/mcp-adv-netutils/search-index.json",
+            "/agy-nexus-mcp/search-index.json", "/quiet-ui-skills/search-index.json",
+            "/mcp-adv-netutils/search-index.json", "/gemini-gmail-skill/search-index.json",
             "https://oaworkbench.org/search-index.json", "https://learn.oaworkbench.org/search-index.json",
             "https://research.oaworkbench.org/search-index.json", "searchEntriesWithTotal", "isComposing",
         ):
@@ -309,10 +315,14 @@ class HubContractTests(unittest.TestCase):
 
         catalog_js = _read("src/catalog.js")
         for needle in (
-            "title: 'Antigravity Nexus'", "title: 'Quiet User Interface Skills'", "title: 'Advanced Network Utilities'",
-            "slug: 'mcp-adv-netutils'", "title: 'Home'", "title: 'Learn'", "title: 'Projects'", "title: 'Research'",
+            "title: 'Antigravity Nexus'", "title: 'Quiet User Interface Skills'", "title: 'Advanced Network Utils w/ MCP'",
+            "title: 'Gmail Management Skill'", "title: 'Gmail Management Skill for Gemini'",
+            "slug: 'mcp-adv-netutils'", "slug: 'gemini-gmail-skill'",
+            "title: 'Home'", "title: 'Learn'", "title: 'Projects'", "title: 'Research'",
             "href: 'https://oaworkbench.org/'", "href: 'https://learn.oaworkbench.org/'", "href: 'https://research.oaworkbench.org/'",
-            "status: 'preview'", "badge: 'Open Preview'", "badge: 'Preview'", "svgPaths:",
+            "href: 'https://projects.oaworkbench.org/gemini-gmail-skill/'",
+            "Calm Gmail triage, weekly reports & built-in filters for Gemini",
+            "status: 'preview'", "badge: 'Open Preview'", "badge: 'Preview'", "svgPaths:", "svgFillPaths:",
             "Primary-source manuscript and historical studies",
             "Per-chat Overwatch leases, 8-model quota & Cross-Chat Relay Room",
             "MCP bridge with per-chat Overwatch lease approval, 5-tab Overwatch Studio, 8-model quota and billing, 30-day Cross-Chat Relay Room, and 9-chapter docs.",
@@ -320,7 +330,7 @@ class HubContractTests(unittest.TestCase):
             "38 pure-Go diagnostic MCP tools (Geo-Ping, iPerf3, WAN Bufferbloat & Watcher), a 20-view 4-theme Network Studio, and 9-chapter documentation.",
         ):
             self.assertIn(needle, catalog_js, f"Missing '{needle}' in src/catalog.js")
-        for banned_cat in ("quickstart", ":2.0.0", "33", "two-doorway"):
+        for banned_cat in ("quickstart", ":2.0.0", "33", "two-doorway", "advanced network utilities"):
             self.assertNotIn(banned_cat, catalog_js.lower(), f"Stale '{banned_cat}' found in src/catalog.js")
         self.assertNotRegex(catalog_js, r"soon:\s*true")
         self.assertRegex(
@@ -334,75 +344,67 @@ class HubContractTests(unittest.TestCase):
 
         masthead_js = _read("src/masthead.js")
         self.assertIn("oaw-pop-badge--preview", masthead_js)
+        self.assertIn("svgFillPaths", masthead_js)
 
     def test_search_index_manifest_schema(self) -> None:
         manifest = json.loads(_read("search-index.json"))
         self.assertIsInstance(manifest, dict)
-
-        version = manifest.get("version")
-        self.assertIsInstance(version, str)
-        self.assertTrue(version.strip(), "search-index.json version must be non-empty")
-
-        updated_at = manifest.get("updated_at")
-        self.assertIsInstance(updated_at, str)
-        self.assertRegex(updated_at, r"^\d{4}-\d{2}-\d{2}$")
-
+        self.assertEqual(manifest.get("version"), "1.8.0")
+        self.assertRegex(manifest.get("updated_at", ""), r"^\d{4}-\d{2}-\d{2}$")
         self.assertEqual(manifest.get("pillar"), "projects")
 
         entries = manifest.get("entries")
         self.assertIsInstance(entries, list)
-        self.assertGreaterEqual(len(entries), 13)
+        self.assertEqual(len(entries), 26)
 
         seen_ids: set[str] = set()
         seen_urls: set[str] = set()
-
         for entry in entries:
             self.assertIsInstance(entry, dict)
             for field in ("id", "title", "category", "summary"):
                 val = entry.get(field)
                 self.assertIsInstance(val, str, f"Entry {entry!r} field {field} must be str")
                 self.assertTrue(val.strip(), f"Entry {entry!r} field {field} must be non-empty")
-
             self.assertEqual(entry.get("pillar"), "projects")
-
             keywords = entry.get("keywords")
             self.assertIsInstance(keywords, list)
             self.assertGreater(len(keywords), 0, f"Entry {entry['id']} keywords must be non-empty")
             for kw in keywords:
                 self.assertIsInstance(kw, str)
                 self.assertTrue(kw.strip(), f"Entry {entry['id']} contains blank keyword")
-
             url = entry.get("url")
-            self.assertIsInstance(url, str)
-            self.assertTrue(
-                url.startswith("https://projects.oaworkbench.org/"),
-                f"Unexpected entry url: {url}",
-            )
-
-            entry_id = entry["id"]
-            self.assertNotIn(entry_id, seen_ids, f"Duplicate entry id: {entry_id}")
-            seen_ids.add(entry_id)
-
+            self.assertTrue(isinstance(url, str) and url.startswith("https://projects.oaworkbench.org/"), f"Unexpected entry url: {url}")
+            self.assertNotIn(entry["id"], seen_ids, f"Duplicate entry id: {entry['id']}")
+            seen_ids.add(entry["id"])
             parts = urlsplit(url)
             norm_url = urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), parts.query, parts.fragment))
             self.assertNotIn(norm_url, seen_urls, f"Duplicate normalized url: {norm_url}")
             seen_urls.add(norm_url)
 
         self.assertTrue(any(e["title"] == "OAW Projects Hub" for e in entries))
-        categories = {e["category"] for e in entries}
-        for required_cat in ("Overview", "Demo", "Docs", "Capability"):
-            self.assertIn(required_cat, categories)
-
-        for project_name in ("Antigravity Nexus", "Quiet User Interface Skills", "Advanced Network Utilities"):
-            project_entries = [e for e in entries if project_name in e["title"]]
-            project_cats = {e["category"] for e in project_entries}
+        for project_name in ("Antigravity Nexus", "Quiet User Interface Skills", "Advanced Network Utils w/ MCP", "Gmail Management Skill for Gemini"):
+            project_cats = {e["category"] for e in entries if project_name in e["title"]}
             for required_cat in ("Overview", "Demo", "Docs", "Capability"):
                 self.assertIn(required_cat, project_cats, f"Missing {required_cat} entry for {project_name} in search-index.json")
 
-        netutils_blob = json.dumps([e for e in entries if "mcp-adv-netutils" in e["url"] or "Advanced Network Utilities" in e["title"]])
-        self.assertNotIn("33", netutils_blob)
-        for needle in ("38", "Geo-Ping", "iPerf3", "Bufferbloat", "Watcher", "20-view", "9-chapter"):
+        netutils_blob = json.dumps([e for e in entries if "mcp-adv-netutils" in e["url"] or "Advanced Network Utils w/ MCP" in e["title"]])
+        for stale in ("33", "2.5.0"):
+            self.assertNotIn(stale, netutils_blob)
+        for needle in ("2.7.0", "38", "Geo-Ping", "iPerf3", "Bufferbloat", "Watcher", "20-view", "9-chapter", "123"):
             self.assertIn(needle, netutils_blob, f"Missing '{needle}' across mcp-adv-netutils search-index.json entries")
+
+        gmail_entries = [e for e in entries if "gemini-gmail-skill" in e["url"]]
+        gmail_blob = json.dumps(gmail_entries)
+        for needle in ("1.1.0", "MIT", "12 everyday categories", "9 action tags", "Orders", "Receipts", "Statements", "Receipt Spotter", "filter"):
+            self.assertIn(needle, gmail_blob, f"Missing '{needle}' across gemini-gmail-skill search-index.json entries")
+        gmail_urls = {e["url"] for e in gmail_entries}
+        for req_url in (
+            "https://projects.oaworkbench.org/gemini-gmail-skill/#skills-heading",
+            "https://projects.oaworkbench.org/gemini-gmail-skill/docs/#glossary",
+            "https://projects.oaworkbench.org/gemini-gmail-skill/docs/#schedules-observing",
+            "https://projects.oaworkbench.org/gemini-gmail-skill/docs/#decisions",
+        ):
+            self.assertIn(req_url, gmail_urls, f"Missing '{req_url}' in gemini-gmail-skill search-index.json entries")
 
         nexus_entries = [e for e in entries if "agy-nexus-mcp" in e["url"] or "Antigravity Nexus" in e["title"]]
         nexus_blob = json.dumps(nexus_entries)
@@ -431,7 +433,7 @@ class HubContractTests(unittest.TestCase):
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
         root = ET.fromstring(sitemap_raw)
         self.assertEqual(root.tag, f"{ns}urlset")
-        self.assertEqual(len(list(root)), 10)
+        self.assertEqual(len(list(root)), 13)
 
         expected_locs = [
             "https://projects.oaworkbench.org/",
@@ -444,6 +446,9 @@ class HubContractTests(unittest.TestCase):
             "https://projects.oaworkbench.org/mcp-adv-netutils/",
             "https://projects.oaworkbench.org/mcp-adv-netutils/demo/",
             "https://projects.oaworkbench.org/mcp-adv-netutils/docs/",
+            "https://projects.oaworkbench.org/gemini-gmail-skill/",
+            "https://projects.oaworkbench.org/gemini-gmail-skill/demo/",
+            "https://projects.oaworkbench.org/gemini-gmail-skill/docs/",
         ]
         locs: list[str] = []
         for url_el in root.findall(f"{ns}url"):
@@ -456,8 +461,8 @@ class HubContractTests(unittest.TestCase):
             self.assertRegex(lastmod_text, r"^\d{4}-\d{2}-\d{2}$")
             locs.append(loc_text)
 
-        self.assertEqual(len(locs), 10)
-        self.assertEqual(len(set(locs)), 10)
+        self.assertEqual(len(locs), 13)
+        self.assertEqual(len(set(locs)), 13)
         self.assertEqual(locs, expected_locs)
 
         index_html = _read("index.html")
@@ -468,6 +473,12 @@ class HubContractTests(unittest.TestCase):
         self.assertIn('<meta name="robots" content="noindex" />', not_found_html)
         self.assertNotIn('rel="canonical"', not_found_html)
         self.assertNotRegex(not_found_html, r'rel=["\']canonical["\']')
+        actions_match = re.search(r'<div class="not-found-actions">.*?</div>', not_found_html, re.DOTALL)
+        self.assertIsNotNone(actions_match, "Missing .not-found-actions in 404.html")
+        actions_html = actions_match.group(0) if actions_match else ""
+        self.assertEqual(len(re.findall(r'<a class="project-card-btn\b', actions_html)), 6)
+        self.assertIn('href="https://projects.oaworkbench.org/gemini-gmail-skill/"', actions_html)
+        self.assertIn("<svg ", actions_html)
 
 
 if __name__ == "__main__":

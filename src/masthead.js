@@ -41,7 +41,7 @@ function createEl(tag, attrs = {}, children = []) {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-function createSvgIcon(paths) {
+function createSvgIcon(paths, fillPaths = []) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   const attrs = {
     width: '14',
@@ -60,6 +60,15 @@ function createSvgIcon(paths) {
     path.setAttribute('d', d);
     svg.append(path);
   }
+  if (Array.isArray(fillPaths)) {
+    for (const d of fillPaths) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', 'currentColor');
+      path.setAttribute('stroke', 'none');
+      svg.append(path);
+    }
+  }
   return svg;
 }
 
@@ -73,7 +82,7 @@ function buildPopItem(item) {
     ...(tag === 'a' ? { href: item.href } : { type: 'button' }),
   };
   const iconNode = Array.isArray(item.svgPaths)
-    ? createSvgIcon(item.svgPaths)
+    ? createSvgIcon(item.svgPaths, item.svgFillPaths)
     : createEl('i', { className: item.icon });
   const trailing = item.badge
     ? createEl('span', { className: `oaw-pop-badge${isPreview ? ' oaw-pop-badge--preview' : ''}`, textContent: item.badge })

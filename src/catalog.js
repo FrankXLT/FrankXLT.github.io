@@ -77,10 +77,23 @@ export const PROJECT_DROPDOWN_ITEMS = [
   },
   {
     id: 'mcp-adv-netutils',
-    title: 'Advanced Network Utilities',
+    title: 'Advanced Network Utils w/ MCP',
     desc: '38-tool pure-Go MCP server, 20-view Network Studio & 9-chapter docs',
     icon: 'fa-solid fa-network-wired',
     href: 'https://projects.oaworkbench.org/mcp-adv-netutils/',
+  },
+  {
+    id: 'gemini-gmail-skill',
+    title: 'Gmail Management Skill',
+    desc: 'Calm Gmail triage, weekly reports & built-in filters for Gemini',
+    svgPaths: [
+      'M3.35 3.75h9.3a1.6 1.6 0 0 1 1.6 1.6v5.55a1.6 1.6 0 0 1-1.6 1.6h-9.3a1.6 1.6 0 0 1-1.6-1.6V5.35a1.6 1.6 0 0 1 1.6-1.6Z',
+      'M2.25 4.75L8 8.85l5.75-4.1',
+    ],
+    svgFillPaths: [
+      'M12.6 1.1l.45 1.15 1.15.45-1.15.45-.45 1.15-.45-1.15-1.15-.45 1.15-.45z',
+    ],
+    href: 'https://projects.oaworkbench.org/gemini-gmail-skill/',
   },
 ];
 
@@ -116,7 +129,7 @@ export const PROJECTS = [
   {
     id: 'mcp-adv-netutils',
     slug: 'mcp-adv-netutils',
-    title: 'Advanced Network Utilities',
+    title: 'Advanced Network Utils w/ MCP',
     icon: 'fa-solid fa-network-wired',
     summary:
       '38 pure-Go diagnostic MCP tools (Geo-Ping, iPerf3, WAN Bufferbloat & Watcher), a 20-view 4-theme Network Studio, and 9-chapter documentation.',
@@ -125,6 +138,26 @@ export const PROJECTS = [
       demo: 'https://projects.oaworkbench.org/mcp-adv-netutils/demo/',
       docs: 'https://projects.oaworkbench.org/mcp-adv-netutils/docs/',
       github: 'https://github.com/FrankXLT/mcp-adv-netutils',
+    },
+  },
+  {
+    id: 'gemini-gmail-skill',
+    slug: 'gemini-gmail-skill',
+    title: 'Gmail Management Skill for Gemini',
+    svgPaths: [
+      'M3.35 3.75h9.3a1.6 1.6 0 0 1 1.6 1.6v5.55a1.6 1.6 0 0 1-1.6 1.6h-9.3a1.6 1.6 0 0 1-1.6-1.6V5.35a1.6 1.6 0 0 1 1.6-1.6Z',
+      'M2.25 4.75L8 8.85l5.75-4.1',
+    ],
+    svgFillPaths: [
+      'M12.6 1.1l.45 1.15 1.15.45-1.15.45-.45 1.15-.45-1.15-1.15-.45 1.15-.45z',
+    ],
+    summary:
+      'Four Gemini Markdown skills with 12 everyday categories, 9 action tags (Orders, Receipts & Statements), weekly inbox reports, and built-in filter rules.',
+    urls: {
+      overview: 'https://projects.oaworkbench.org/gemini-gmail-skill/',
+      demo: 'https://projects.oaworkbench.org/gemini-gmail-skill/demo/',
+      docs: 'https://projects.oaworkbench.org/gemini-gmail-skill/docs/',
+      github: 'https://github.com/FrankXLT/gemini-gmail-skill',
     },
   },
 ];

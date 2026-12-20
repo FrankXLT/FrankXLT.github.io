@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NETUTILS_MANIFEST = "/home/FrankXLT/agentic_workspace/projects/mcp-adv-netutils/site/search-index.json"
+GMAIL_MANIFEST = "/home/FrankXLT/agentic_workspace/projects/gemini-gmail-skill/docs/search-index.json"
 
 
 def _run_node_esm(script: str) -> None:
@@ -22,7 +23,14 @@ class SearchAndHubRuntimeTests(unittest.TestCase):
         script = f"""
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {{ MAX_VISIBLE_RESULTS, filterSearchEntries, mergeSearchManifests, normalizeSearchEntry, searchEntriesWithTotal }} from './src/search.js';
+import {{ MAX_VISIBLE_RESULTS, SUBPROJECT_MANIFEST_URLS, filterSearchEntries, mergeSearchManifests, normalizeSearchEntry, searchEntriesWithTotal }} from './src/search.js';
+
+assert.deepEqual([...SUBPROJECT_MANIFEST_URLS], [
+  '/agy-nexus-mcp/search-index.json',
+  '/quiet-ui-skills/search-index.json',
+  '/mcp-adv-netutils/search-index.json',
+  '/gemini-gmail-skill/search-index.json',
+]);
 
 const norm = normalizeSearchEntry(
   {{ id: 7, title: 'Nexus Guide', section: 'Guide', path: './guide/', summary: 'IDE steering' }},
@@ -34,6 +42,9 @@ assert.equal(norm.url, 'https://projects.oaworkbench.org/agy-nexus-mcp/guide/');
 assert.equal(norm.sourceKind, 'subproject');
 
 const localManifest = JSON.parse(fs.readFileSync('./search-index.json', 'utf8'));
+assert.equal(localManifest.version, '1.8.0');
+assert.equal(localManifest.entries.length, 26);
+
 const agyItemsPayload = {{
   pillar: 'Projects', sourceKind: 'subproject', baseOrigin: 'https://projects.oaworkbench.org/agy-nexus-mcp/',
   items: [
@@ -50,13 +61,24 @@ const rawNetutils = fs.existsSync(netutilsPath)
   ? JSON.parse(fs.readFileSync(netutilsPath, 'utf8'))
   : {{
       pillar: 'projects',
-      entries: Array.from({{ length: 120 }}, (_, i) => ({{
+      entries: Array.from({{ length: 123 }}, (_, i) => ({{
         id: `nu-${{i}}`, title: `Netutils Diagnostic Item ${{i}}`, category: 'Docs',
         url: `https://projects.oaworkbench.org/mcp-adv-netutils/docs/#item-${{i}}`,
         summary: 'Pure-Go diagnostic tool reference', keywords: ['diagnostic', 'pure-go'],
       }})),
     }};
 const netutilsPayload = {{ ...rawNetutils, sourceKind: 'subproject', baseOrigin: 'https://projects.oaworkbench.org/mcp-adv-netutils/' }};
+const gmailPath = {GMAIL_MANIFEST!r};
+const rawGmail = fs.existsSync(gmailPath)
+  ? JSON.parse(fs.readFileSync(gmailPath, 'utf8'))
+  : {{
+      pillar: 'projects',
+      items: [
+        {{ id: 'gm-dup', title: 'Gmail Overview Dup', section: 'Overview', path: './', url: 'https://projects.oaworkbench.org/gemini-gmail-skill/', keywords: ['gmail-extra'] }},
+        {{ id: 'gm-hyg', title: 'Receipt Spotter & 90-Day Mailing-List Check', section: 'Hygiene', path: './docs/#hygiene-trials', summary: 'Paperless archive tag check', keywords: ['receipt spotter'] }},
+      ],
+    }};
+const gmailPayload = {{ ...rawGmail, pillar: 'projects', sourceKind: 'subproject', baseOrigin: 'https://projects.oaworkbench.org/gemini-gmail-skill/' }};
 const remotePayload = {{
   pillar: 'learn', sourceKind: 'remote', baseOrigin: 'https://learn.oaworkbench.org',
   entries: [
@@ -65,10 +87,16 @@ const remotePayload = {{
   ],
 }};
 
-const merged = mergeSearchManifests(localManifest, [agyItemsPayload, quietEntriesPayload, netutilsPayload, remotePayload]);
+const merged = mergeSearchManifests(localManifest, [agyItemsPayload, quietEntriesPayload, netutilsPayload, gmailPayload, remotePayload]);
 const agyOverview = merged.find((e) => e.url === 'https://projects.oaworkbench.org/agy-nexus-mcp/');
 assert.equal(agyOverview.sourceKind, 'local', 'Local curated entry must win URL dedupe');
 assert.ok(agyOverview.keywords.includes('extra-kw'), 'Deduped entry merges keywords');
+
+const gmailOverview = merged.find((e) => e.url === 'https://projects.oaworkbench.org/gemini-gmail-skill/');
+assert.equal(gmailOverview.sourceKind, 'local', 'Local gmail overview must win URL dedupe');
+
+const receiptHits = searchEntriesWithTotal(merged, 'Receipt Spotter', 'projects');
+assert.ok(receiptHits.items.some((e) => e.sourceKind === 'subproject' && e.url.includes('/gemini-gmail-skill/docs/#hygiene-trials')), 'Federated gmail manifest must match #hygiene-trials');
 
 const emptyProjects = searchEntriesWithTotal(merged, '', 'projects');
 assert.equal(emptyProjects.items.length, localManifest.entries.length);
@@ -154,7 +182,7 @@ let resolveSub;
 const pendingSub = new Promise((res) => { resolveSub = res; });
 globalThis.fetch = async (url) => (
   url === '/search-index.json' ? { ok: true, json: async () => localPayload }
-    : url === '/mcp-adv-netutils/search-index.json' ? pendingSub : { ok: false, status: 404 }
+    : url === '/gemini-gmail-skill/search-index.json' ? pendingSub : { ok: false, status: 404 }
 );
 const ctrlA = initSearch();
 ctrlA.open();
@@ -162,17 +190,17 @@ await flush();
 assert.equal(elsA.oawSearchResults.children.length, 2, 'Local entries render before subprojects settle');
 assert.equal(elsA.oawSearchEmpty.hidden, true);
 
-elsA.oawSearchInput.value = 'bufferbloat-unique';
+elsA.oawSearchInput.value = 'rfc8058-unique';
 elsA.oawSearchInput.dispatch('input');
 assert.equal(elsA.oawSearchResults.children.length, 0);
 assert.equal(elsA.oawSearchEmpty.hidden, false);
 
 resolveSub({
   ok: true,
-  json: async () => ({ pillar: 'projects', entries: [{ id: 'sub-1', title: 'WAN Bufferbloat Chapter', category: 'Docs', url: '/mcp-adv-netutils/docs/#bufferbloat', summary: 'bufferbloat-unique guide', keywords: ['bufferbloat-unique'] }] }),
+  json: async () => ({ pillar: 'projects', items: [{ id: 'sub-gm-1', title: '90-Day Unsubscribe Gate', section: 'Skill', path: './release/skills/nexus-inbox-hygiene.md', summary: 'rfc8058-unique safe check', keywords: ['rfc8058-unique'] }] }),
 });
 await flush();
-assert.equal(elsA.oawSearchResults.children.length, 1, 'Live re-render adds subproject hit when ready');
+assert.equal(elsA.oawSearchResults.children.length, 1, 'Live re-render adds gemini-gmail-skill hit when ready');
 assert.equal(elsA.oawSearchEmpty.hidden, true);
 
 // Scenario B: all subproject fetches 404 or reject -> silent fallback with local entries intact
@@ -197,7 +225,7 @@ import assert from 'node:assert/strict';
 import { initHub } from './src/hub.js';
 
 function setupHubEnv(search, reducedMotion) {
-  const cards = ['agy-nexus-mcp', 'quiet-ui-skills', 'mcp-adv-netutils'].map((slug) => {
+  const cards = ['agy-nexus-mcp', 'quiet-ui-skills', 'mcp-adv-netutils', 'gemini-gmail-skill'].map((slug) => {
     const classes = new Set(), scrollCalls = [];
     return {
       dataset: { projectSlug: slug }, scrollCalls,
@@ -212,12 +240,17 @@ function setupHubEnv(search, reducedMotion) {
 
 const smoothCards = setupHubEnv('?tool=mcp-adv-netutils', false);
 initHub();
-assert.deepEqual(smoothCards.map((c) => c.classList.contains('is-selected')), [false, false, true]);
+assert.deepEqual(smoothCards.map((c) => c.classList.contains('is-selected')), [false, false, true, false]);
 assert.deepEqual(smoothCards[2].scrollCalls, [{ behavior: 'smooth', block: 'center' }]);
 
-const reducedCards = setupHubEnv('?tool=mcp-adv-netutils', true);
+const gmailCards = setupHubEnv('?tool=gemini-gmail-skill', false);
 initHub();
-assert.deepEqual(reducedCards[2].scrollCalls, [{ behavior: 'instant', block: 'center' }]);
+assert.deepEqual(gmailCards.map((c) => c.classList.contains('is-selected')), [false, false, false, true]);
+assert.deepEqual(gmailCards[3].scrollCalls, [{ behavior: 'smooth', block: 'center' }]);
+
+const reducedCards = setupHubEnv('?tool=gemini-gmail-skill', true);
+initHub();
+assert.deepEqual(reducedCards[3].scrollCalls, [{ behavior: 'instant', block: 'center' }]);
 
 const unknownCards = setupHubEnv('?tool=unknown-tool', false);
 initHub();

@@ -13,7 +13,8 @@ from selenium.webdriver.common.by import By
 EXPECTED_CARD_TITLES = [
     "Antigravity Nexus",
     "Quiet User Interface Skills",
-    "Advanced Network Utilities",
+    "Advanced Network Utils w/ MCP",
+    "Gmail Management Skill for Gemini",
 ]
 
 
@@ -168,29 +169,36 @@ def _assert_card_buttons(card: dict[str, Any], vw: int, label: str, idx: int) ->
 
 
 def assert_explore_grid_and_buttons(driver: webdriver.Chrome, label: str, vw: int) -> None:
-    """Verify homepage .explore-projects-grid card layout, 4-track alignment, slug bounds, and 2x2 buttons."""
+    """Verify homepage .explore-projects-grid 2x2 card layout, 4-track subgrid alignment, slug bounds, and 2x2 buttons."""
     data = _collect_explore_grid_metrics(driver)
     if data.get("skip"):
         return
     assert not data.get("missingGrid"), f"[{label}] Missing .explore-projects-grid on homepage"
     cards = data["cards"]
-    assert len(cards) == 3, f"[{label}] Expected 3 visible .project-hub-card items, got {len(cards)}"
+    assert len(cards) == 4, f"[{label}] Expected 4 visible .project-hub-card items, got {len(cards)}"
     titles = [c["title"]["text"] for c in cards if c["title"]]
     assert titles == EXPECTED_CARD_TITLES, f"[{label}] Unexpected card titles: {titles}"
 
-    if vw >= 760:
-        for i in range(1, 3):
-            assert abs(cards[i]["top"] - cards[0]["top"]) <= 1.5, f"[{label}] Card {i} top misaligned"
-            assert abs(cards[i]["height"] - cards[0]["height"]) <= 2.5, f"[{label}] Card {i} height mismatch"
-            assert abs(cards[i]["width"] - cards[0]["width"]) <= 2.0, f"[{label}] Card {i} width mismatch"
-            assert cards[i - 1]["right"] < cards[i]["left"], f"[{label}] Card {i} overlaps previous card"
-        for field, check_bottom in (("cardTop", True), ("title", False), ("desc", False), ("links", True)):
-            for i in range(3):
-                assert cards[i][field] is not None, f"[{label}] Card {i} missing {field}"
-            for i in range(1, 3):
-                assert abs(cards[i][field]["top"] - cards[0][field]["top"]) <= 1.5, f"[{label}] {field} top misaligned"
+    if vw >= 720:
+        rows = ((cards[0], cards[1]), (cards[2], cards[3]))
+        for r_idx, (left_c, right_c) in enumerate(rows):
+            assert abs(right_c["top"] - left_c["top"]) <= 1.5, f"[{label}] Row {r_idx} top misaligned"
+            assert abs(right_c["height"] - left_c["height"]) <= 2.5, f"[{label}] Row {r_idx} height mismatch"
+            assert abs(right_c["width"] - left_c["width"]) <= 2.0, f"[{label}] Row {r_idx} width mismatch"
+            assert left_c["right"] < right_c["left"], f"[{label}] Row {r_idx} cards overlap horizontally"
+            for field, check_bottom in (("cardTop", True), ("title", False), ("desc", False), ("links", True)):
+                assert left_c[field] is not None and right_c[field] is not None, f"[{label}] Row {r_idx} missing {field}"
+                assert abs(right_c[field]["top"] - left_c[field]["top"]) <= 1.5, f"[{label}] Row {r_idx} {field} top misaligned"
                 if check_bottom:
-                    assert abs(cards[i][field]["bottom"] - cards[0][field]["bottom"]) <= 1.5, f"[{label}] {field} bottom misaligned"
+                    assert abs(right_c[field]["bottom"] - left_c[field]["bottom"]) <= 1.5, f"[{label}] Row {r_idx} {field} bottom misaligned"
+            if vw >= 1400:
+                assert left_c["descLines"] == right_c["descLines"] and 2 <= left_c["descLines"] <= 3, (
+                    f"[{label}] Row {r_idx} descLines mismatch or out of range: {left_c['descLines']} vs {right_c['descLines']}"
+                )
+        for col_idx in range(2):
+            top_c, bot_c = cards[col_idx], cards[col_idx + 2]
+            assert abs(bot_c["left"] - top_c["left"]) <= 1.5, f"[{label}] Column {col_idx} left misaligned"
+            assert bot_c["top"] >= top_c["bottom"] - 1, f"[{label}] Column {col_idx} rows overlap vertically"
         for idx, c in enumerate(cards):
             assert str(c.get("gridTemplateRows", "")).startswith("subgrid"), f"[{label}] Card {idx} subgrid inactive: {c.get('gridTemplateRows')}"
             icon, slug = c["icon"], c["slug"]
@@ -199,8 +207,6 @@ def assert_explore_grid_and_buttons(driver: webdriver.Chrome, label: str, vw: in
             assert slug["right"] <= c["right"] - 8, f"[{label}] Card {idx} .cmd-slug clipped right"
             assert slug["scrollWidth"] <= slug["clientWidth"] + 1, f"[{label}] Card {idx} .cmd-slug overflow"
             assert slug["height"] <= 32, f"[{label}] Card {idx} .cmd-slug wrapped (>32px): {slug['height']}"
-            if vw >= 1400:
-                assert c["descLines"] == 4, f"[{label}] Card {idx} expected 4-line description at {vw}px, got {c['descLines']}"
     else:
         grid_w = data["gridWidth"]
         for i, c in enumerate(cards):
@@ -342,7 +348,7 @@ def assert_above_fold_cards(driver: webdriver.Chrome, label: str, vw: int, vh: i
     )
     heading, cards = res.get("heading"), res.get("cards") or []
     assert heading is not None, f"[{label}] Missing #exploreHeading"
-    assert len(cards) == 3, f"[{label}] Expected 3 .project-hub-card items, got {len(cards)}"
+    assert len(cards) == 4, f"[{label}] Expected 4 .project-hub-card items, got {len(cards)}"
     if vw >= 860:
         assert heading["top"] >= 46, f"[{label}] #exploreHeading top {heading['top']} < 46"
         assert all(c["bottom"] <= vh + 1 for c in cards), f"[{label}] Cards extend below {vh}px fold: {cards}"
@@ -376,7 +382,7 @@ def assert_tool_highlight(driver: webdriver.Chrome, label: str, expected_slug: s
 
 
 def build_search_cdp_mocks(netutils_index_path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Return remote pillar and federated sub-project search-index mock payloads for CDP interception."""
+    """Return remote pillar and 4-way federated sub-project search-index mock payloads for CDP interception."""
     remote_mocks = {
         "https://oaworkbench.org/search-index.json": {"version": "1.0.0", "updated_at": "2026-11-27", "pillar": "home", "entries": [
             {"id": "home-hub", "pillar": "home", "title": "Open Agentic Workbench", "category": "Overview", "summary": "Unified workbench front door across Learn, Projects, and Research.", "keywords": ["oaw", "home", "workbench"], "url": "https://oaworkbench.org/"},
@@ -392,9 +398,16 @@ def build_search_cdp_mocks(netutils_index_path: Path) -> tuple[dict[str, Any], d
     if netutils_index_path.is_file():
         netutils_payload = json.loads(netutils_index_path.read_text(encoding="utf-8"))
     else:
-        entries = [{"id": "net-bb", "title": "5. WAN Speed & Loaded Bufferbloat", "category": "Docs", "summary": "v2.5.0 WAN Bufferbloat grading.", "keywords": ["bufferbloat", "v2.5.0", "a"], "url": "https://projects.oaworkbench.org/mcp-adv-netutils/docs/#5-wan-speed-loaded-bufferbloat"}]
-        entries.extend({"id": f"net-{i}", "title": f"Netutils Tool {i}", "category": "Tool", "summary": "Pure-Go diagnostic tool.", "keywords": ["a", f"tool-{i}"], "url": f"https://projects.oaworkbench.org/mcp-adv-netutils/docs/#tool-{i}"} for i in range(118))
-        netutils_payload = {"version": "2.5.0", "pillar": "projects", "entries": entries}
+        entries = [{"id": "net-bb", "title": "5. WAN Speed & Loaded Bufferbloat", "category": "Docs", "summary": "v2.7.0 WAN Bufferbloat grading.", "keywords": ["bufferbloat", "v2.7.0", "a"], "url": "https://projects.oaworkbench.org/mcp-adv-netutils/docs/#5-wan-speed-loaded-bufferbloat"}]
+        entries.extend({"id": f"net-{i}", "title": f"Netutils Tool {i}", "category": "Tool", "summary": "Pure-Go diagnostic tool.", "keywords": ["a", f"tool-{i}"], "url": f"https://projects.oaworkbench.org/mcp-adv-netutils/docs/#tool-{i}"} for i in range(122))
+        netutils_payload = {"version": "2.7.0", "pillar": "projects", "entries": entries}
+    gmail_index_path = Path("/home/FrankXLT/agentic_workspace/projects/gemini-gmail-skill/docs/search-index.json")
+    if gmail_index_path.is_file():
+        gmail_payload = json.loads(gmail_index_path.read_text(encoding="utf-8"))
+    else:
+        gmail_payload = {"version": "1", "release": "1.1.0", "pillar": "projects", "items": [
+            {"id": "gmail-hyg", "title": "Receipt Spotter & 90-Day Mailing-List Check", "section": "Hygiene", "path": "./docs/#hygiene-trials", "summary": "Optional Paperless archive check and 90-day check.", "keywords": ["receipt spotter", "paperless", "a"], "url": "https://projects.oaworkbench.org/gemini-gmail-skill/docs/#hygiene-trials"},
+        ]}
     sub_mocks = {
         "/agy-nexus-mcp/search-index.json": {"pillar": "Projects", "items": [
             {"id": "agy-dup", "title": "Antigravity Nexus (Dup)", "category": "Overview", "summary": "Duplicate root URL.", "keywords": ["nexus"], "url": "https://projects.oaworkbench.org/agy-nexus-mcp/"},
@@ -404,6 +417,7 @@ def build_search_cdp_mocks(netutils_index_path: Path) -> tuple[dict[str, Any], d
             {"id": "qui-sub", "title": "Quiet UI Design Tokens Reference", "category": "Docs", "summary": "Federated quiet-ui-skills tokens.", "keywords": ["tokens", "a"], "url": "https://projects.oaworkbench.org/quiet-ui-skills/docs/#tokens"},
         ]},
         "/mcp-adv-netutils/search-index.json": netutils_payload,
+        "/gemini-gmail-skill/search-index.json": gmail_payload,
     }
     return remote_mocks, sub_mocks
 
@@ -420,5 +434,22 @@ def assert_nexus_v52_copy(driver: webdriver.Chrome) -> None:
     for needle in ("Overwatch", "5-tab Overwatch Studio", "8-model", "Cross-Chat Relay Room", "9-chapter"):
         assert needle in text, f"Missing '{needle}' in agy-nexus-mcp card copy: {text!r}"
     assert "two-doorway" not in text.lower(), f"Retired 'two-doorway' copy found in agy-nexus-mcp card: {text!r}"
+
+
+def assert_gmail_v11_copy(driver: webdriver.Chrome) -> None:
+    """Verify the gemini-gmail-skill hub card shows v1.1.0 copy and inline envelope-and-sparkle SVG."""
+    res = driver.execute_script(
+        """
+        const card = document.querySelector('.project-hub-card[data-project-slug="gemini-gmail-skill"]');
+        if (!card) return null;
+        const svg = card.querySelector('.subject-card-icon-wrap svg');
+        const r = svg ? svg.getBoundingClientRect() : null;
+        return { text: card.textContent || '', hasSvg: Boolean(r && r.width > 0 && r.height > 0) };
+        """
+    )
+    assert res is not None, "Missing .project-hub-card[data-project-slug='gemini-gmail-skill']"
+    assert res["hasSvg"], "Missing rendered inline SVG icon in gemini-gmail-skill card"
+    for needle in ("Gmail Management Skill for Gemini", "gemini-gmail-skill", "12 everyday categories", "9 action tags", "Orders, Receipts & Statements", "weekly inbox reports", "filter rules"):
+        assert needle in res["text"], f"Missing '{needle}' in gemini-gmail-skill card copy: {res['text']!r}"
 
 

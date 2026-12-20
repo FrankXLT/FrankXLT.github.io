@@ -1,6 +1,6 @@
 {
-  "version": "1.7.0",
-  "updated_at": "2026-12-07",
+  "version": "1.8.0",
+  "updated_at": "2026-12-19",
   "pillar": "projects",
   "entries": [
     {
@@ -238,13 +238,14 @@
     {
       "id": "netutils-overview",
       "pillar": "projects",
-      "title": "Advanced Network Utilities — Overview",
+      "title": "Advanced Network Utils w/ MCP — Overview",
       "category": "Overview",
-      "summary": "Lightweight pure-Go MCP server (v2.5.0) offering 38 pure-Go diagnostic MCP tools, node-grouped Watcher checks, 20-view 4-theme Network Studio, and 9-chapter documentation.",
+      "summary": "Lightweight pure-Go MCP server (v2.7.0) offering 38 pure-Go diagnostic MCP tools, node-grouped Watcher checks, 20-view 4-theme Network Studio, and 9-chapter documentation.",
       "keywords": [
+        "advanced network utils w/ mcp",
         "advanced network utilities",
         "mcp-adv-netutils",
-        "2.5.0",
+        "2.7.0",
         "overview",
         "go",
         "mcp",
@@ -257,10 +258,11 @@
     {
       "id": "netutils-demo",
       "pillar": "projects",
-      "title": "Advanced Network Utilities — Demo",
+      "title": "Advanced Network Utils w/ MCP — Demo",
       "category": "Demo",
       "summary": "Live 20-view 4-theme Network Studio demo featuring Apache ECharts telemetry, Geo-Ping, iPerf3 throughput probes, WAN Bufferbloat grading, and Three-Tier ASCII cards.",
       "keywords": [
+        "advanced network utils w/ mcp",
         "advanced network utilities",
         "mcp-adv-netutils",
         "demo",
@@ -278,16 +280,17 @@
     {
       "id": "netutils-docs",
       "pillar": "projects",
-      "title": "Advanced Network Utilities — Docs",
+      "title": "Advanced Network Utils w/ MCP — Docs",
       "category": "Docs",
-      "summary": "9-chapter documentation (119 search entries) covering container setup, tool parameters, node-grouped Watcher checks, and reference guides for all 38 pure-Go diagnostic MCP tools.",
+      "summary": "9-chapter documentation (123 search entries) covering container setup, tool parameters, node-grouped Watcher checks, and reference guides for all 38 pure-Go diagnostic MCP tools.",
       "keywords": [
+        "advanced network utils w/ mcp",
         "advanced network utilities",
         "mcp-adv-netutils",
         "docs",
         "documentation",
         "9 chapters",
-        "119 entries",
+        "123 entries",
         "38 tools",
         "docker",
         "reference"
@@ -297,10 +300,11 @@
     {
       "id": "netutils-tools",
       "pillar": "projects",
-      "title": "Advanced Network Utilities — 38 Pure-Go Diagnostic MCP Tools",
+      "title": "Advanced Network Utils w/ MCP — 38 Pure-Go Diagnostic MCP Tools",
       "category": "Capability",
       "summary": "Runs 38 pure-Go diagnostic MCP tools including Geo-Ping, iPerf3 throughput probes, WAN Bufferbloat grading, DNS, traceroute, TLS checks, and diagnostic recipes.",
       "keywords": [
+        "advanced network utils w/ mcp",
         "advanced network utilities",
         "38 tools",
         "38 pure-go diagnostic mcp tools",
@@ -318,10 +322,11 @@
     {
       "id": "netutils-studio",
       "pillar": "projects",
-      "title": "Advanced Network Utilities — 20-View 4-Theme Network Studio & ASCII Cards",
+      "title": "Advanced Network Utils w/ MCP — 20-View 4-Theme Network Studio & ASCII Cards",
       "category": "Capability",
       "summary": "Presents latency, Geo-Ping, iPerf3 throughput, and WAN Bufferbloat grading across a 20-view 4-theme Network Studio with Apache ECharts and Three-Tier ASCII summary cards.",
       "keywords": [
+        "advanced network utils w/ mcp",
         "advanced network utilities",
         "apache echarts",
         "network studio",
@@ -337,10 +342,11 @@
     {
       "id": "netutils-archive",
       "pillar": "projects",
-      "title": "Advanced Network Utilities — Node-Grouped Watcher Checks & 30-Day Archive",
+      "title": "Advanced Network Utils w/ MCP — Node-Grouped Watcher Checks & 30-Day Archive",
       "category": "Capability",
       "summary": "Schedules node-grouped Watcher checks against saved destinations and retains 30 days of historical diagnostic snapshots across 9-chapter documentation workflows.",
       "keywords": [
+        "advanced network utils w/ mcp",
         "advanced network utilities",
         "watcher",
         "node-grouped watcher checks",
@@ -350,6 +356,130 @@
         "scheduled checks"
       ],
       "url": "https://projects.oaworkbench.org/mcp-adv-netutils/#conceptsTitle"
+    },
+    {
+      "id": "gmail-skill-overview",
+      "pillar": "projects",
+      "title": "Gmail Management Skill for Gemini — Overview",
+      "category": "Overview",
+      "summary": "Four drop-in Markdown skills (v1.1.0, MIT) connecting Gmail and a private Google Drive tracking sheet for 12 everyday categories, 9 action tags, weekly inbox reports, and native filter rules.",
+      "keywords": [
+        "gmail management skill for gemini",
+        "gmail management skill",
+        "gemini-gmail-skill",
+        "1.1.0",
+        "mit",
+        "overview",
+        "gmail",
+        "gemini",
+        "markdown skills"
+      ],
+      "url": "https://projects.oaworkbench.org/gemini-gmail-skill/"
+    },
+    {
+      "id": "gmail-skill-demo",
+      "pillar": "projects",
+      "title": "Gmail Management Skill for Gemini — Demo",
+      "category": "Demo",
+      "summary": "Interactive 12-week weekly inbox summary report preview using fictional .example data with stacked bar charts, flow views, Drive static preview parity, and Approve/Hold review controls.",
+      "keywords": [
+        "gmail management skill for gemini",
+        "gemini-gmail-skill",
+        "demo",
+        "weekly summary report",
+        "report preview",
+        "approve",
+        "hold",
+        "fictional data"
+      ],
+      "url": "https://projects.oaworkbench.org/gemini-gmail-skill/demo/"
+    },
+    {
+      "id": "gmail-skill-docs",
+      "pillar": "projects",
+      "title": "Gmail Management Skill for Gemini — Docs",
+      "category": "Docs",
+      "summary": "Six-chapter setup guide and everyday documentation (26 search entries) covering the 4 Markdown skills, daily checks vs. read-only weekly reports, Receipt Spotter, and filter rules.",
+      "keywords": [
+        "gmail management skill for gemini",
+        "gemini-gmail-skill",
+        "docs",
+        "documentation",
+        "6 chapters",
+        "26 entries",
+        "setup guide",
+        "gemini workspace"
+      ],
+      "url": "https://projects.oaworkbench.org/gemini-gmail-skill/docs/"
+    },
+    {
+      "id": "gmail-skill-taxonomy",
+      "pillar": "projects",
+      "title": "Gmail Management Skill for Gemini — 12 Everyday Categories & 9 Action Tags",
+      "category": "Capability",
+      "summary": "Organizes mail into 12 everyday categories and 9 action tags that cleanly separate active Orders, settled Receipts, and recurring Statements without nesting clutter.",
+      "keywords": [
+        "gmail management skill for gemini",
+        "12 everyday categories",
+        "9 action tags",
+        "orders",
+        "receipts",
+        "statements",
+        "labels",
+        "taxonomy"
+      ],
+      "url": "https://projects.oaworkbench.org/gemini-gmail-skill/docs/#glossary"
+    },
+    {
+      "id": "gmail-skill-skills",
+      "pillar": "projects",
+      "title": "Gmail Management Skill for Gemini — 4 Drop-In Markdown Skills",
+      "category": "Capability",
+      "summary": "Bundles Daily Inbox Check, optional Receipt Spotter & 90-day mailing-list check, 100% read-only Weekly Summary Report, and Compact Built-In Gmail Filters with zero server setup.",
+      "keywords": [
+        "gmail management skill for gemini",
+        "4 skills",
+        "daily inbox check",
+        "receipt spotter",
+        "90-day mailing-list check",
+        "weekly summary report",
+        "built-in filters"
+      ],
+      "url": "https://projects.oaworkbench.org/gemini-gmail-skill/#skills-heading"
+    },
+    {
+      "id": "gmail-skill-reports",
+      "pillar": "projects",
+      "title": "Gmail Management Skill for Gemini — Weekly Inbox Outcome Reports & Safe Defaults",
+      "category": "Capability",
+      "summary": "Pairs safe nightly inbox checks (starring buried human replies while leaving unfamiliar senders untouched) with 100% read-only weekly HTML outcome reports compatible with Drive preview.",
+      "keywords": [
+        "gmail management skill for gemini",
+        "weekly inbox reports",
+        "weekly summary report",
+        "read-only",
+        "buried replies",
+        "safe defaults",
+        "google drive"
+      ],
+      "url": "https://projects.oaworkbench.org/gemini-gmail-skill/docs/#schedules-observing"
+    },
+    {
+      "id": "gmail-skill-filters",
+      "pillar": "projects",
+      "title": "Gmail Management Skill for Gemini — Approve/Hold Review & Filter Compiler",
+      "category": "Capability",
+      "summary": "Lets visitors review suggestions with Approve or Hold controls and compiles approved routing rules into compact native built-in Gmail filters after 30-day lookback checks.",
+      "keywords": [
+        "gmail management skill for gemini",
+        "filter compiler",
+        "native gmail filters",
+        "approve",
+        "hold",
+        "30-day lookback",
+        "filter rules"
+      ],
+      "url": "https://projects.oaworkbench.org/gemini-gmail-skill/docs/#decisions"
     }
   ]
 }

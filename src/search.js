@@ -8,6 +8,7 @@ export const SUBPROJECT_MANIFEST_URLS = Object.freeze([
   '/agy-nexus-mcp/search-index.json',
   '/quiet-ui-skills/search-index.json',
   '/mcp-adv-netutils/search-index.json',
+  '/gemini-gmail-skill/search-index.json',
 ]);
 export const REMOTE_MANIFEST_URLS = Object.freeze([
   'https://oaworkbench.org/search-index.json',
